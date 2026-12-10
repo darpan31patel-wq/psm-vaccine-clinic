@@ -541,6 +541,55 @@ td.n, th.n { text-align: right; font-family: var(--font-mono); font-variant-nume
 .hseason { color: var(--ink); } .hseason b { font-family: var(--font-mono); font-weight: 500; color: var(--muted); }
 #tab-recall .panel { --tint: #c07a1a; }
 ol.steps { margin: 12px 0 0; padding-left: 22px; display: grid; gap: 8px; }
+/* Home: one tile per service, then the Due next list */
+.homehead { display: flex; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; margin-bottom: 16px; }
+.homehead h2 { font-size: 26px; margin: 0; }
+.homehead span { color: var(--muted); }
+.stiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
+.stile { --c: var(--accent); position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-top: 6px solid var(--c); border-radius: var(--radius); padding: 14px 16px; cursor: pointer; box-shadow: var(--shadow); font: inherit; transition: transform .15s, box-shadow .15s; }
+.stile:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(20, 35, 42, .12); border-color: var(--c); }
+.stile .ic { font-size: 28px; line-height: 1.2; }
+.stile b { font-size: 19px; color: var(--c); }
+.stile small { color: var(--muted); font-size: 13.5px; }
+.stile .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 10px; }
+.stile .nhsmark { position: absolute; top: 10px; right: 10px; background: #005EB8; color: #fff; font-weight: 800; font-size: 11px; padding: 1px 6px; border-radius: 3px; letter-spacing: .4px; }
+.s-flu { --c: var(--flu); } .s-covid { --c: var(--covid); } .s-b12 { --c: var(--b12); } .s-travel { --c: var(--travel); } .s-private { --c: var(--priv); }
+:root { --b12: #a8501a; --b12-soft: #fbeadf; --travel: #4b2f8c; --travel-soft: #efe9fa; }
+@media (prefers-color-scheme: dark) { :root { --b12: #f0a070; --b12-soft: #3a2414; --travel: #b9a3f0; --travel-soft: #2a2042; } }
+.vtag.b12 { background: var(--b12-soft); color: var(--b12); } .vtag.travel { background: var(--travel-soft); color: var(--travel); }
+.homegrid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.homeside { display: flex; flex-direction: column; gap: 18px; }
+.homeside h2 { font-size: 19px; margin: 0 0 6px; }
+.dueseg { margin: 10px 0 12px; } .dueseg b { margin-left: 4px; }
+.duelist { max-height: 620px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+.duelist .empty { padding: 28px; text-align: center; color: var(--muted); }
+.duerow { --c: var(--accent); display: grid; grid-template-columns: 6px minmax(140px, 1fr) minmax(170px, 1.3fr) minmax(120px, auto) auto; gap: 8px 14px; align-items: center; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line-2); }
+.duerow:last-child { border-bottom: 0; }
+.duerow.k-b12 { --c: var(--b12); } .duerow.k-travel { --c: var(--travel); }
+.duerow .dbar { min-height: 40px; align-self: stretch; background: var(--c); border-radius: 0 4px 4px 0; }
+.duerow b { display: block; font-weight: 700; }
+.duerow small { display: block; color: var(--muted); font-size: 13px; }
+.duerow .when { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.duerow .acts { display: grid; grid-template-columns: repeat(3, auto); gap: 6px; justify-content: end; }
+.duerow .more { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 14px; }
+.linkbtn { background: none; border: 0; padding: 2px 0; font: inherit; font-size: 13.5px; font-weight: 700; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.linkbtn[data-fu] { color: var(--muted); }
+.duerow .acts .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.pill.p-bad { background: var(--bad-soft); color: var(--bad); } .pill.p-warn { background: var(--warn-soft); color: var(--warn); } .pill.p-ok { background: var(--ok-soft); color: var(--ok); } .pill.p-info { background: var(--info-soft); color: var(--info); }
+.minis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.minis div { background: var(--accent-soft); border-radius: 10px; padding: 8px 10px; }
+.minis b { display: block; font-size: 24px; font-family: var(--font-mono); line-height: 1.2; }
+.minis span { font-size: 12.5px; color: var(--muted); }
+.ravspanel { border-color: #005EB8; } .ravspanel h2 { color: #005EB8; }
+@media (prefers-color-scheme: dark) { .ravspanel h2 { color: #8db4ef; } }
+.hkv { list-style: none; padding: 0; margin: 8px 0 12px; } .hkv li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 14.5px; }
+.btn.block { width: 100%; }
+.course { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 14.5px; } .course:last-child { border-bottom: 0; }
+.course small { display: block; color: var(--muted); font-size: 12.5px; }
+.dots { display: flex; gap: 4px; } .dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--travel); } .dots i.d { background: var(--travel); }
+.svhits:empty { display: none; } .svhits { margin-top: 8px; max-height: 260px; overflow: auto; }
+@media (max-width: 1100px) { .stiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } .homegrid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .stiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .duerow { grid-template-columns: 6px minmax(0, 1fr); } .duerow > :not(.dbar) { grid-column: 2; } .duerow .acts { justify-content: start; } .duerow .more { justify-content: flex-start; } }
 </style>
 
 <div id="appError" class="demo-banner" hidden style="background:var(--bad-soft);color:var(--bad);font-weight:600"></div>
@@ -549,10 +598,12 @@ ol.steps { margin: 12px 0 0; padding-left: 22px; display: grid; gap: 8px; }
   <div class="wrap topin">
     <div class="brand"><img class="brandlogo" src="https://raw.githubusercontent.com/darpan31patel-wq/psm-vaccine-clinic/main/app/psm-logo.png" alt="PSM Pharmacy" width="75" height="62"><span class="bt"><b>PSM Vaccine Clinic</b><small id="todayLabel"></small></span></div>
     <nav class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="home" aria-selected="false">&#x1F3E0; Home</button>
       <button type="button" role="tab" data-tab="desk" aria-selected="true">Register patient <span class="count" id="cDesk"></span></button>
       <button type="button" role="tab" data-tab="todo" aria-selected="false">To enter onto RAVS <span class="count" id="cTodo"></span></button>
       <button type="button" role="tab" data-tab="bookings" aria-selected="false">Bookings <span class="count" id="cBook"></span></button>
       <button type="button" role="tab" data-tab="private" aria-selected="false">Private <span class="count" id="cPriv"></span></button>
+      <button type="button" role="tab" data-tab="svc" aria-selected="false">B12 &amp; Travel</button>
       <button type="button" role="tab" data-tab="recall" aria-selected="false">Possible opportunity <span class="count" id="cRecall"></span></button>
       <button type="button" role="tab" data-tab="records" aria-selected="false">Records</button>
       <button type="button" role="tab" data-tab="settings" aria-selected="false">Settings</button>
@@ -567,6 +618,12 @@ ol.steps { margin: 12px 0 0; padding-left: 22px; display: grid; gap: 8px; }
 </header>
 
 <main class="wrap">
+
+<!-- HOME: every service on one screen -->
+<section class="tab" id="tab-home"><div id="homeBody"></div></section>
+
+<!-- B12 AND TRAVEL -->
+<section class="tab" id="tab-svc"><div id="svcBody"></div></section>
 
 <!-- FRONT DESK -->
 <section class="tab on" id="tab-desk">
