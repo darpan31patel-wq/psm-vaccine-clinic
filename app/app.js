@@ -10,6 +10,26 @@ const VACCINES = {
   'Private flu':    { short: 'Private flu', ravs: '', target: 'Private', private: true, nhs: 'Flu' },
   'Private COVID':  { short: 'Private COVID', ravs: '', target: 'Private', private: true, nhs: 'COVID-19' },
 };
+/* B12 injections and travel vaccines: the app is their record (RAVS doesn't take them). Each dose can have a next dose due.
+   Gaps are the usual UK schedules; staff can change the next due date on any dose. [months, weeks or days, years] */
+const TRAVEL_VAX = [
+  { name: 'Hepatitis A', gaps: [[6, 'm']] },
+  { name: 'Hepatitis B', gaps: [[1, 'm'], [5, 'm']] },
+  { name: 'Hepatitis A and B', gaps: [[1, 'm'], [5, 'm']] },
+  { name: 'Typhoid', gaps: [], booster: [3, 'y'] },
+  { name: 'Rabies', gaps: [[7, 'd'], [14, 'd']] },
+  { name: 'Japanese encephalitis', gaps: [[28, 'd']] },
+  { name: 'Tick-borne encephalitis', gaps: [[1, 'm'], [5, 'm']], booster: [3, 'y'] },
+  { name: 'Cholera (oral)', gaps: [[1, 'w']] },
+  { name: 'Meningitis ACWY', gaps: [] },
+  { name: 'Yellow fever', gaps: [] },
+  { name: 'Diphtheria, tetanus and polio', gaps: [], booster: [10, 'y'] },
+  { name: 'Chickenpox', gaps: [[4, 'w']] },
+  { name: 'Other travel vaccine', gaps: [] },
+];
+VACCINES['B12 injection'] = { short: 'B12', ravs: '', target: 'App', private: true, svc: 'b12' };
+TRAVEL_VAX.forEach(t => { VACCINES['Travel: ' + t.name] = { short: t.name, ravs: '', target: 'App', private: true, svc: 'travel', course: t }; });
+const isSvc = r => !!VACCINES[typeof r === 'string' ? r : r.vaccine]?.svc;
 const PRIV_BY = 'Private, not for RAVS';
 const isPriv = r => !!VACCINES[typeof r === 'string' ? r : r.vaccine]?.private;
 const priceOf = (v, st = S) => +((st.prices || {})[v] ?? DEFAULT_SETTINGS.prices[v] ?? 0);
@@ -164,6 +184,7 @@ const DEFAULT_SETTINGS = {
   fluAge: 65, fluDate: '2027-03-31', covAge: 75, covDate: '2027-01-31', seasonStart: '2026-09-01',
   nasalFrom: '2022-09-01', nasalTo: '2024-08-31',
   stockDays: 3, stockTake: null,
+  b12Months: 3,
 };
 
 const hasGas = typeof google !== 'undefined' && google.script && google.script.run;
@@ -255,10 +276,31 @@ const Demo = (() => {
     async search(q, seasonStart) { return searchRows(db.rows, q, seasonStart); },
     async saveSettings(s) { db.settings = s; save(); return { ok: true }; },
     async exportRows(from, to) { return db.rows.filter(r => r.date >= from && r.date <= to && r.status !== 'checkedin'); },
+    async services() { if (!db.svcSeeded) { db.svcSeeded = true; db.rows.push(...demoServices()); store.set(KEY, db); } return db.rows.filter(r => isSvc(r) && r.status !== 'deleted').map(r => Object.assign({}, r)); },
     async recallGet() { if (!db.recall) { db.recall = demoRecall(db.rows); store.set(KEY, db); } return db.recall.map(p => Object.assign({}, p)); },
     async recallSave(people) { const at = new Map((db.recall || []).map((p, i) => [p.key, i])); people.forEach(p => at.has(p.key) ? Object.assign(db.recall[at.get(p.key)], p) : db.recall.push(p)); save(); return { ok: true }; },
     async recallContact(key, patch) { const p = (db.recall || []).find(x => x.key === key); if (p) Object.assign(p, patch); save(); return { ok: true }; },
   };
+  // Made-up B12 and travel patients, so the Home screen and Due next list have something to show.
+  function demoServices() {
+    const day = n => isoDate(new Date(Date.now() + n * 86400000));
+    const base = { source: 'Walk-in', postcode: '', address: '', gp: '', eligibility: 'Private', eligNote: '', consent: 'Patient', site: 'Left upper arm', vaccinator: 'A. Vaccinator', deskBy: 'Front desk 1', location: 'Pharmacy', status: 'entered', enteredBy: 'App record, not for RAVS', note: '', updatedAt: '', followUp: '', followUpAt: '', followUpBy: '' };
+    const list = [
+      ['Testwell', 'Margaret', '1946-03-12', '07700 900123', 'B12 injection', 'Hydroxocobalamin 1mg/1ml', '5', -99, -9, ''],
+      ['Mockley', 'Raj', '1961-08-02', '07700 900456', 'B12 injection', 'Hydroxocobalamin 1mg/1ml', '2', -96, -6, 'called'],
+      ['Samplin', 'Chloe', '1994-05-21', '07700 900789', 'Travel: Hepatitis B', 'Engerix B', '1 of 3', -31, -1, ''],
+      ['Dummett', 'Tom', '1988-01-30', '07700 900321', 'Travel: Rabies', 'Rabies vaccine', '1 of 3', -6, 1, ''],
+      ['Fakeham', 'Ann', '1952-12-09', '07700 900654', 'B12 injection', 'Hydroxocobalamin 1mg/1ml', '8', -88, 4, ''],
+      ['Notley', 'Priya', '1979-09-14', '07700 900987', 'Travel: Hepatitis A', 'Havrix Monovalent', '1 of 2', -178, 5, 'booked'],
+      ['Examply', 'Leo', '1999-04-04', '07700 900246', 'Travel: Typhoid', 'Typhim Vi', '1 of 1', -2, 1093, ''],
+      ['Trialby', 'Rosa', '1970-06-18', '07700 900135', 'B12 injection', 'Hydroxocobalamin 1mg/1ml', '3', -70, 22, ''],
+      ['Pretendo', 'Hugo', '1983-11-11', '07700 900864', 'Travel: Japanese encephalitis', 'Ixiaro', '1 of 2', -20, 8, ''],
+    ];
+    return list.map(([surname, given, dob, phone, vaccine, product, dose, given_, due, fu], i) => Object.assign({}, base, {
+      id: 'svc' + i, visitId: 'svcv' + i, date: day(given_), time: '11:00', nhs: nhsWithCheck('99960' + String(1000 + i * 37).padStart(4, '0')), surname: surname.toUpperCase(), given, dob, phone,
+      vaccine, product, batch: 'DEMO-' + (100 + i), givenAt: day(given_) + ' 11:00', enteredAt: day(given_) + ' 11:00', nextDue: day(due), dose,
+      followUp: fu, followUpAt: fu ? day(-1) + ' 15:10' : '', followUpBy: fu ? 'Front desk 2' : '' }));
+  }
   // Made-up past patients: some who came back this season, the rest not yet.
   function demoRecall(rows) {
     const first = ['Amy', 'Bob', 'Cara', 'Dev', 'Ella', 'Finn', 'Gail', 'Hugo', 'Iris', 'Joe', 'Kim', 'Leo', 'Maya', 'Noel', 'Opal', 'Pete', 'Rosa', 'Sam', 'Tess', 'Vic'];
@@ -284,6 +326,7 @@ function boardFrom(rows, settings, version, today) {
   const byDay = {};
   rows.forEach(r => {
     if (r.status === 'checkedin') return;
+    if (isSvc(r)) return;
     const d = byDay[r.date] || (byDay[r.date] = { date: r.date, booked: 0, given: 0, entered: 0, notgiven: 0, waiting: 0, byVax: {} });
     if (r.status === 'booked') d.booked++;
     else if (r.status === 'waiting') d.waiting++;
@@ -339,7 +382,7 @@ async function flushOutbox() {
 // Shows saves still waiting on this computer in the board's rows, so nobody thinks they're lost.
 function applyOutbox() {
   outbox().forEach(j => {
-    if (j.fn === 'apiRegister') (j.args[0].rows || []).forEach(r => { if (!ROWS.some(x => x.id === r.id)) ROWS.push(Object.assign({}, r)); });
+    if (j.fn === 'apiRegister') (j.args[0].rows || []).forEach(r => { if (!isSvc(r) && !ROWS.some(x => x.id === r.id)) ROWS.push(Object.assign({}, r)); });
     const changes = j.fn === 'apiUpdate' ? j.args[0].map(id => ({ id, patch: j.args[1] })) : j.fn === 'apiUpdateEach' ? j.args[0] : [];
     changes.forEach(c => { const r = ROWS.find(x => x.id === c.id); if (r) Object.assign(r, c.patch); });
   });
@@ -368,6 +411,7 @@ const API = hasGas ? {
   recallGet: () => gas('apiRecallGet'),
   recallSave: p => gas('apiRecallSave', p, meta()),
   recallContact: (k, p) => gas('apiRecallContact', k, p, meta()),
+  services: () => gas('apiServices'),
 } : Demo;
 
 /* ===================== state ===================== */
@@ -392,12 +436,12 @@ async function refresh(force) {
     if (outbox().length) VERSION = -1; // keep fetching fresh rows until the waiting saves are in
     if (b.unchanged) return;
     const sj = JSON.stringify(b.settings || {}), settingsChanged = sj !== refresh._sj; refresh._sj = sj;
-    VERSION = b.version; S = Object.assign({}, DEFAULT_SETTINGS, b.settings || {}); ROWS = (b.rows || []).filter(r => r.status !== 'deleted'); DAYS = b.days || [];
+    VERSION = b.version; S = Object.assign({}, DEFAULT_SETTINGS, b.settings || {}); ROWS = (b.rows || []).filter(r => r.status !== 'deleted' && !isSvc(r)); DAYS = b.days || [];
     if (hasGas) applyOutbox();
     BACKUP = { at: b.backupAt || '', copyAt: b.copyAt || '', helper: b.helperVersion || '' }; renderBuild();
     // Settings saved before private vaccines existed have no private stock rows yet.
     DEFAULT_SETTINGS.products.filter(p => VACCINES[p.vaccine]?.private && !S.products.some(x => x.vaccine === p.vaccine)).forEach(p => S.products = S.products.concat([Object.assign({}, p)]));
-    await loadMore();
+    await Promise.all([loadMore(), loadServices()]);
     renderAll(settingsChanged);
   } catch (e) { setSync(false, e); }
 }
@@ -409,13 +453,13 @@ async function loadMore() {
   const dates = [t, bk, ...ROWS.filter(r => r.status === 'given').map(r => r.date)].sort();
   const from = dates[0], to = dates[dates.length - 1];
   if (from === t && to === t) { MORE = []; return; }
-  try { MORE = (await API.exportRows(from, to)).filter(r => r.date !== t && r.status !== 'deleted'); } catch (e) { console.warn(e); MORE = []; }
+  try { MORE = (await API.exportRows(from, to)).filter(r => r.date !== t && r.status !== 'deleted' && !isSvc(r)); } catch (e) { console.warn(e); MORE = []; }
 }
 function allRows() { const have = new Set(ROWS.map(r => r.id)); return ROWS.concat(MORE.filter(r => !have.has(r.id))); }
 // Private vaccinations for the whole season, fetched when the Private tab is opened or the data changes.
 let PRIV = null;
 async function loadPrivate() {
-  try { PRIV = (await API.exportRows(S.seasonStart || '2000-01-01', todayIso())).filter(r => isPriv(r) && r.status === 'entered'); }
+  try { PRIV = (await API.exportRows(S.seasonStart || '2000-01-01', todayIso())).filter(r => isPriv(r) && !isSvc(r) && r.status === 'entered'); }
   catch (e) { console.warn(e); PRIV = PRIV || []; }
   renderPrivate();
 }
@@ -463,7 +507,7 @@ function renderAll(settingsChanged) {
   // Each part draws on its own, so a problem in one screen can't leave the operator box or the clinic form blank.
   const parts = [renderMe, renderFind, () => { $('#todayLabel').textContent = longDate(todayIso()); }];
   if (settingsChanged || !renderAll._f) parts.push(renderDeskForm, renderSettings);
-  parts.push(renderDeskLists, renderVax, renderTodo, renderRecords, () => ($('#tab-private').classList.contains('on') ? loadPrivate() : renderPrivate()), () => { if (RECALL) renderRecall(); }, updateGive);
+  parts.push(renderHome, renderSvc, renderDeskLists, renderVax, renderTodo, renderRecords, () => ($('#tab-private').classList.contains('on') ? loadPrivate() : renderPrivate()), () => { if (RECALL) renderRecall(); }, updateGive);
   if (!renderAll._f) renderAll._f = true; else parts.splice(1, 1);
   let failed = null;
   parts.forEach(fn => { try { fn(); } catch (e) { console.error(e); failed = failed || e; } });
@@ -505,7 +549,7 @@ function vaxPills(vs) { return vs.map(r => `<span class="pill p-${r.status}" tit
 // Select vaccine shows four big choices: Flu, COVID, Private and Other. Private opens its own view (with Back) and replaces any NHS choice.
 let vaxView = 'main';
 const OTHER_VAX = () => Object.keys(VACCINES).filter(v => !VACCINES[v].main && !VACCINES[v].private);
-const PRIV_VAX = () => Object.keys(VACCINES).filter(v => VACCINES[v].private);
+const PRIV_VAX = () => Object.keys(VACCINES).filter(v => VACCINES[v].private && !VACCINES[v].svc);
 // What a tile says about the patient's age for that vaccine.
 function tileElig(v, dob) {
   if (!dob) return { cls: '', text: 'Enter date of birth' };
@@ -1202,7 +1246,7 @@ async function exportExcel() {
     const from = $('#exFrom').value || season, to = $('#exTo').value || todayIso();
     $('#exGo').disabled = true; $('#exOut').innerHTML = '<p class="small muted">Making the file…</p>';
     try {
-      const rows = (await API.exportRows(from, to)).filter(r => r.status !== 'deleted');
+      const rows = (await API.exportRows(from, to)).filter(r => r.status !== 'deleted' && !isSvc(r));
       const wb = await buildWorkbook(rows, from, to);
       const blob = new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
       const url = URL.createObjectURL(blob), name = `PSM vaccinations ${ukDate(from).replace(/\//g, '-')} to ${ukDate(to).replace(/\//g, '-')}.xlsx`;
@@ -1501,7 +1545,7 @@ async function openRollover() {
   const from = S.seasonStart || todayIso(), cur = seasonOf(from), next = seasonOf(plusYear(from));
   openModal(`<h2>Start the ${esc(next)} autumn/winter season (flu and COVID)</h2><div id="roBody"><p class="small muted">Counting this season's patients…</p></div>`);
   let rows;
-  try { rows = (await API.exportRows(from, '9999-12-31')).filter(r => ['given', 'entered'].includes(r.status)); } catch (e) { $('#roBody').innerHTML = `<div class="alert bad">Couldn't read this season's records (${esc(e.message || e)}). Try again.</div>`; return; }
+  try { rows = (await API.exportRows(from, '9999-12-31')).filter(r => ['given', 'entered'].includes(r.status) && !isSvc(r)); } catch (e) { $('#roBody').innerHTML = `<div class="alert bad">Couldn't read this season's records (${esc(e.message || e)}). Try again.</div>`; return; }
   const cards = rows.filter(r => ['Flu', 'COVID-19', 'Private flu', 'Private COVID'].includes(r.vaccine) && r.surname && (r.dob || cleanNhs(r.nhs).length === 10)).map(r => ({
     surname: r.surname, given: r.given, dob: r.dob, nhs: cleanNhs(r.nhs), postcode: r.postcode, phone: r.phone, address: r.address, gender: '',
     reason: r.eligibility && !/age|private/i.test(r.eligibility) ? r.eligibility : '', date: r.date, vaccine: r.vaccine }));
@@ -1641,7 +1685,7 @@ function historyText(m) { return Object.keys(m).sort().reverse().map(s => `${s} 
 
 async function loadRecall() {
   try {
-    const [people, rows] = await Promise.all([API.recallGet(), API.exportRows(S.seasonStart || todayIso(), '9999-12-31')]);
+    const [people, rows] = await Promise.all([API.recallGet(), API.exportRows(S.seasonStart || todayIso(), '9999-12-31').then(rs => rs.filter(r => !isSvc(r)))]);
     RECALL = people; THIS_SEASON = rows.filter(r => !['deleted', 'notgiven'].includes(r.status)); RECALL_ERR = '';
   } catch (e) {
     console.warn(e); RECALL = RECALL || [];
@@ -1951,16 +1995,351 @@ function openRecallImport() {
   };
 }
 
+/* ===================== Home and B12 & Travel ===================== */
+/* Home is the master screen: one tile per service, then everyone due a next dose across all services.
+   B12 injections and travel vaccines are kept here (never RAVS). Each dose saves when the next one is due,
+   and the team ticks people off the Due next list (called, texted, booked, not coming). */
+let SVC = null, SVC_ERR = '';
+let dueView = 'overdue', svcKind = 'b12';
+const SVC_BY = 'App record, not for RAVS';
+const SVC_FU = { called: 'Called', texted: 'Texted', booked: 'Booked', stopped: 'Not coming' };
+async function loadServices() {
+  try { SVC = (await API.services()).filter(r => r.status !== 'deleted'); SVC_ERR = ''; }
+  catch (e) { SVC_ERR = String((e && (e.message || e)) || 'unknown'); SVC = SVC || []; console.warn('B12 and travel:', SVC_ERR); }
+}
+// Every B12 and travel dose, with saves still waiting on this computer added in.
+function svcRows() {
+  const rows = (SVC || []).map(r => Object.assign({}, r));
+  outbox().forEach(j => {
+    if (j.fn === 'apiRegister') (j.args[0].rows || []).forEach(r => { if (isSvc(r) && !rows.some(x => x.id === r.id)) rows.push(Object.assign({}, r)); });
+    const changes = j.fn === 'apiUpdate' ? j.args[0].map(id => ({ id, patch: j.args[1] })) : j.fn === 'apiUpdateEach' ? j.args[0] : [];
+    changes.forEach(c => { const r = rows.find(x => x.id === c.id); if (r) Object.assign(r, c.patch); });
+  });
+  return rows.filter(r => r.status !== 'deleted');
+}
+const parseIso = iso => new Date(iso + 'T12:00:00');
+function addGap(iso, gap) {
+  if (!iso || !gap) return '';
+  const d = parseIso(iso), [n, u] = gap;
+  if (u === 'd') d.setDate(d.getDate() + n); else if (u === 'w') d.setDate(d.getDate() + 7 * n);
+  else if (u === 'm') { const day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); }
+  else if (u === 'y') d.setFullYear(d.getFullYear() + n);
+  return isoDate(d);
+}
+const daysFrom = (a, b) => Math.round((parseIso(b) - parseIso(a)) / 86400000);
+const shortDate = iso => iso ? parseIso(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + (iso.slice(0, 4) !== todayIso().slice(0, 4) ? ' ' + iso.slice(0, 4) : '') : '';
+const dayName = iso => parseIso(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const personKey = r => cleanNhs(r.nhs) || `${r.surname}|${r.given}|${r.dob}`.toLowerCase().replace(/\s+/g, ' ').trim();
+const courseOf = v => VACCINES[v]?.course;
+const doseCount = v => (courseOf(v)?.gaps.length || 0) + 1;
+const svcName = v => VACCINES[v]?.svc === 'travel' ? VACCINES[v].short : 'B12 injection';
+// Groups doses by patient and vaccine. The latest dose of each says what's due next.
+function svcCourses(rows = svcRows()) {
+  const m = new Map();
+  rows.forEach(r => { const k = personKey(r) + '|' + r.vaccine; if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+  return [...m.values()].map(list => { list.sort((a, b) => (a.givenAt || a.date).localeCompare(b.givenAt || b.date)); return { rows: list, last: list[list.length - 1] }; });
+}
+// What the next dose is called, from the dose just given.
+function nextDoseLabel(r) {
+  if (isSvc(r) && VACCINES[r.vaccine].svc === 'b12') return `B12 injection, dose ${(parseInt(r.dose, 10) || 0) + 1}`;
+  const m = String(r.dose || '').match(/^(\d+) of (\d+)$/);
+  return m && +m[1] < +m[2] ? `${svcName(r.vaccine)}, dose ${+m[1] + 1} of ${m[2]}` : `${svcName(r.vaccine)} booster`;
+}
+function dueItems() {
+  const t = todayIso();
+  return svcCourses().filter(c => c.last.nextDue && c.last.followUp !== 'stopped')
+    .map(c => ({ r: c.last, due: c.last.nextDue, days: daysFrom(t, c.last.nextDue), n: c.rows.length }))
+    .sort((a, b) => a.due.localeCompare(b.due));
+}
+const DUE_VIEWS = [
+  ['overdue', 'Overdue', x => x.days < 0 && x.r.followUp !== 'booked'],
+  ['week', 'Next 7 days', x => x.days >= 0 && x.days <= 7 && x.r.followUp !== 'booked'],
+  ['month', 'Next 4 weeks', x => x.days > 7 && x.days <= 28 && x.r.followUp !== 'booked'],
+  ['booked', 'Booked', x => x.r.followUp === 'booked'],
+  ['all', 'Everyone', () => true],
+];
+function whenPill(x) {
+  if (x.days < 0) return `<span class="pill p-bad">${-x.days} ${x.days === -1 ? 'day' : 'days'} overdue</span>`;
+  if (x.days === 0) return '<span class="pill p-warn">Due today</span>';
+  return `<span class="pill ${x.days <= 7 ? 'p-warn' : 'p-neutral'}">Due ${esc(x.days <= 7 ? dayName(x.due) : shortDate(x.due))}</span>`;
+}
+function dueRow(x) {
+  const r = x.r, kind = VACCINES[r.vaccine]?.svc || '', fu = r.followUp;
+  const fuLine = fu ? `<small class="fu">${esc(SVC_FU[fu] || fu)} ${esc(shortDate((r.followUpAt || '').slice(0, 10)))}${r.followUpBy ? ' · ' + esc(r.followUpBy) : ''}</small>` : '';
+  const btn = (k, label, cls = '') => `<button type="button" class="btn sm ${cls}" data-fu="${k}" data-id="${esc(r.id)}" aria-pressed="${fu === k}">${label}</button>`;
+  return `<div class="duerow k-${kind}"><span class="dbar" aria-hidden="true"></span>
+    <div class="who"><b>${esc(fullName(r))}</b><small class="mono">${esc(r.phone || 'No phone number')}</small></div>
+    <div class="what"><b>${esc(nextDoseLabel(r))}</b><small>Last dose ${esc(shortDate(r.date))}${kind === 'travel' && r.dose ? ` (${esc(r.dose)})` : ''}</small></div>
+    <div class="when">${whenPill(x)}${fuLine}</div>
+    <div class="acts">${btn('called', '📞 Called')}${btn('texted', '💬 Text')}${fu === 'booked' ? btn('', '↩ Undo') : btn('booked', '✓ Booked', 'primary')}
+      <span class="more"><button type="button" class="linkbtn" data-svcnext="${esc(r.id)}" title="Record this dose now">Give now</button><button type="button" class="linkbtn" data-fu="stopped" data-id="${esc(r.id)}" title="Stop reminders for this course">Not coming</button></span></div></div>`;
+}
+function renderHome() {
+  const host = $('#homeBody'); if (!host) return;
+  const t = todayIso(), h = new Date().getHours();
+  const done = ROWS.filter(r => r.date === t && (r.status === 'given' || r.status === 'entered'));
+  const kind = r => r.vaccine === 'COVID-19' ? 'covid' : /flu/i.test(r.vaccine) && !isPriv(r) ? 'flu' : '';
+  const notOn = k => ROWS.filter(r => r.status === 'given' && kind(r) === k).length;
+  const svcAll = svcRows(), svcToday = svcAll.filter(r => r.date === t), items = SVC ? dueItems() : [];
+  const nOver = items.filter(DUE_VIEWS[0][2]).length, nWeek = items.filter(DUE_VIEWS[1][2]).length;
+  const by = k => svcToday.filter(r => VACCINES[r.vaccine].svc === k).length;
+  const dueBy = (k, f) => items.filter(x => VACCINES[x.r.vaccine].svc === k && f(x)).length;
+  const priv = done.filter(r => isPriv(r));
+  const tag = (cls, txt) => `<span class="pill p-${cls}">${txt}</span>`;
+  const tile = (k, icon, name, meta, tags, nhs) => `<button type="button" class="stile s-${k}" data-home="${k}" data-noguard>${nhs ? '<span class="nhsmark">NHS</span>' : ''}<span class="ic" aria-hidden="true">${icon}</span><b>${name}</b><small>${meta}</small><span class="tags">${tags}</span></button>`;
+  const nf = done.filter(r => kind(r) === 'flu').length, nc = done.filter(r => kind(r) === 'covid').length;
+  const tiles = [
+    tile('flu', '💉', 'Flu', 'Register on the clinic screen', tag('ok', `${nf} today`) + (notOn('flu') ? tag('warn', `${notOn('flu')} not on RAVS`) : ''), true),
+    tile('covid', '🦠', 'COVID', 'Register on the clinic screen', tag('ok', `${nc} today`) + (notOn('covid') ? tag('warn', `${notOn('covid')} not on RAVS`) : ''), true),
+    tile('b12', '🔋', 'B12 Injection', `Every ${S.b12Months || 3} months`, tag('ok', `${by('b12')} today`) + (dueBy('b12', DUE_VIEWS[0][2]) ? tag('bad', `${dueBy('b12', DUE_VIEWS[0][2])} overdue`) : tag('neutral', `${dueBy('b12', DUE_VIEWS[1][2])} due this week`))),
+    tile('travel', '✈️', 'Travel Vaccines', 'Courses and boosters', tag('ok', `${by('travel')} today`) + (dueBy('travel', x => x.days <= 7 && x.r.followUp !== 'booked') ? tag('info', `${dueBy('travel', x => x.days <= 7 && x.r.followUp !== 'booked')} doses due`) : '')),
+    tile('private', '💷', 'Private Jabs', 'Private flu and COVID', tag('ok', `${priv.length} today`) + tag('neutral', money(priv.reduce((a, r) => a + priceOf(r.vaccine), 0)))),
+  ].join('');
+  const view = DUE_VIEWS.find(v => v[0] === dueView) || DUE_VIEWS[0];
+  const list = items.filter(view[2]);
+  const seg = DUE_VIEWS.map(([k, label, f]) => `<button type="button" class="chip small" data-dueview="${k}" data-noguard aria-pressed="${k === dueView}">${label} <b>${items.filter(f).length}</b></button>`).join('');
+  const empty = SVC === null ? 'Loading…' : { overdue: 'Nobody is overdue. 🎉', week: 'Nobody is due in the next 7 days.', month: 'Nobody is due in the next 4 weeks.', booked: 'Nobody booked in yet.', all: 'No B12 or travel patients yet. Record one on the B12 & Travel tab and they show here when their next dose is due.' }[dueView];
+  const courses = svcCourses().filter(c => VACCINES[c.last.vaccine].svc === 'travel' && c.last.followUp !== 'stopped' && /^(\d+) of (\d+)$/.test(c.last.dose || '') && +c.last.dose.split(' of ')[0] < +c.last.dose.split(' of ')[1]);
+  const ravsWait = ROWS.filter(r => r.status === 'given' && !isPriv(r));
+  host.innerHTML = `
+    <div class="homehead"><h2>${h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'} 👋</h2><span>${esc(new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }))} · ${nWeek + nOver} due or overdue this week</span></div>
+    ${SVC_ERR ? svcUpdateNote() : ''}
+    <div class="stiles">${tiles}</div>
+    <div class="homegrid">
+      <section class="panel duepanel">
+        <div class="hrow"><h2>⏰ Due Next</h2><span class="hsub small muted">Everyone due their next B12 or travel dose. Call or text, then tick them off.</span></div>
+        <div class="vaxpick dueseg">${seg}</div>
+        <div class="duelist">${list.length ? list.map(dueRow).join('') : `<div class="empty">${empty}</div>`}</div>
+      </section>
+      <div class="homeside">
+        <section class="panel"><h2>📊 Today</h2><div class="minis">
+          <div><b>${new Set(done.map(r => r.visitId)).size + svcToday.length}</b><span>Patients seen</span></div>
+          <div><b>${done.length + svcToday.length}</b><span>Jabs given</span></div>
+          <div><b>${money(priv.reduce((a, r) => a + priceOf(r.vaccine), 0))}</b><span>Private taken</span></div></div></section>
+        <section class="panel ravspanel"><h2>🔗 RAVS</h2><p class="small muted">Flu, COVID and other NHS vaccines go on RAVS. B12 and travel stay in this app.</p>
+          <ul class="hkv"><li><span>Flu not on RAVS yet</span>${tag(notOn('flu') ? 'warn' : 'ok', notOn('flu'))}</li><li><span>COVID not on RAVS yet</span>${tag(notOn('covid') ? 'warn' : 'ok', notOn('covid'))}</li>
+          <li><span>Other NHS not on RAVS yet</span>${tag(ravsWait.length - notOn('flu') - notOn('covid') ? 'warn' : 'ok', ravsWait.length - notOn('flu') - notOn('covid'))}</li></ul>
+          <button type="button" class="btn primary block" data-home="ravs" data-noguard>Go to To enter onto RAVS →</button></section>
+        <section class="panel"><h2>✈️ Travel Courses</h2>${courses.length ? courses.map(c => { const [k, m] = c.last.dose.split(' of ').map(Number); return `<div class="course"><span>${esc(fullName(c.last))}<small>${esc(svcName(c.last.vaccine))}</small></span><span class="dots" title="${k} of ${m} doses">${Array.from({ length: m }, (_, i) => `<i class="${i < k ? 'd' : ''}"></i>`).join('')}</span></div>`; }).join('') : '<p class="small muted">No travel courses part way through.</p>'}</section>
+      </div>
+    </div>`;
+}
+function svcUpdateNote() {
+  return `<div class="alert warn" style="margin-bottom:16px"><b>One-time update needed for B12 and travel.</b> The Google side of the app needs the new Code.gs pasted in before B12 and travel doses can be saved. Flu and COVID work as normal. <span class="muted">(${esc(SVC_ERR.slice(0, 120))})</span></div>`;
+}
+
+/* ---------- B12 & Travel tab ---------- */
+let svcPatient = null;
+function svcFormHtml() {
+  const sites = SITES.slice(0, 2).map(s => `<option>${esc(s)}</option>`).join('');
+  return `<div class="pagehead"><h2>B12 &amp; Travel</h2><span class="hsub small muted">This app is the record for these. They don't go on RAVS.</span><span class="sp"></span>
+      <label class="small">B12 every <select id="svB12Months" aria-label="Months between B12 injections">${[1, 2, 3, 4, 6].map(n => `<option value="${n}">${n} month${n > 1 ? 's' : ''}</option>`).join('')}</select></label></div>
+    <div id="svcAlert"></div>
+    <form class="grid2 desk" id="svcForm" autocomplete="off">
+      <section class="panel box"><div class="hrow"><h2><span class="num">1</span>Patient</h2><span class="sp"></span><button type="button" class="btn ghost sm" id="svClear">Clear</button></div>
+        <div class="f" style="margin-top:12px"><label for="svFind">Find someone already seen</label><input id="svFind" placeholder="Name, NHS number or date of birth"></div>
+        <div class="list svhits" id="svHits"></div>
+        <div class="fields" style="margin-top:14px">
+          <div class="f half"><label for="svGiven">First name</label><input id="svGiven"></div>
+          <div class="f half"><label for="svSurname">Last name</label><input id="svSurname"></div>
+          <div class="f half"><label for="svDob">Date of birth</label><input id="svDob" class="mono" inputmode="numeric" placeholder="dd/mm/yyyy"></div>
+          <div class="f half"><label for="svPhone">Mobile (for reminders)</label><input id="svPhone" class="mono" inputmode="tel"></div>
+          <div class="f half"><label for="svNhs">NHS number <span class="muted">(optional)</span></label><input id="svNhs" class="mono" inputmode="numeric"></div>
+          <div class="f half"><label for="svPostcode">Postcode <span class="muted">(optional)</span></label><input id="svPostcode" class="mono"></div>
+        </div>
+        <div id="svHist"></div>
+      </section>
+      <section class="panel box"><div class="hrow"><h2><span class="num">2</span>Injection</h2></div>
+        <div class="vaxpick" style="margin-top:12px"><button type="button" class="chip" data-svkind="b12">🔋 B12 injection</button><button type="button" class="chip" data-svkind="travel">✈️ Travel vaccine</button></div>
+        <div class="fields" style="margin-top:14px">
+          <div class="f half" id="svTravelBox"><label for="svTravel">Travel vaccine</label><select id="svTravel">${TRAVEL_VAX.map(t => `<option value="${esc('Travel: ' + t.name)}">${esc(t.name)}</option>`).join('')}</select></div>
+          <div class="f half"><label for="svDose">Dose</label><select id="svDose"></select></div>
+          <div class="f half"><label for="svDate">Date given</label><input id="svDate" type="date"></div>
+          <div class="f half"><label for="svBy">Given by</label><select id="svBy"></select></div>
+          <div class="f half"><label for="svProduct">Product</label><input id="svProduct"></div>
+          <div class="f half"><label for="svBatch">Batch</label><input id="svBatch" class="mono"></div>
+          <div class="f half"><label for="svSite">Site</label><select id="svSite">${sites}<option>Somewhere else</option></select></div>
+          <div class="f half"><label for="svPaid">Paid by</label><select id="svPaid"><option>Private</option><option>NHS prescription</option></select></div>
+          <div class="f half"><label for="svNext">Next dose due</label><input id="svNext" type="date"><span class="hint" id="svNextHint"></span></div>
+          <div class="f half"><label for="svNote">Note <span class="muted">(optional)</span></label><input id="svNote" placeholder="e.g. flying 3 Jan"></div>
+        </div>
+        <div class="actions"><button class="btn go lg block" type="submit" id="svSave">Save injection</button></div>
+      </section>
+    </form>
+    <section class="panel" style="margin-top:20px"><div class="hrow"><h2>Recent B12 &amp; travel</h2><span class="sp"></span><span class="small muted" id="svCount"></span></div><div class="list" id="svRecent"></div></section>`;
+}
+function renderSvc() {
+  const host = $('#svcBody'); if (!host) return;
+  if (!host.dataset.built) {
+    host.innerHTML = svcFormHtml(); host.dataset.built = '1';
+    $('#svDate').value = todayIso();
+    $('#svFind').addEventListener('input', svcFind);
+    ['svGiven', 'svSurname', 'svDob', 'svNhs'].forEach(id => $('#' + id).addEventListener('change', () => { svcPatient = null; svcSync(); }));
+    $('#svTravel').addEventListener('change', () => svcSync(true));
+    $('#svDose').addEventListener('change', () => svcNextDue());
+    $('#svDate').addEventListener('change', () => svcNextDue());
+    $('#svB12Months').addEventListener('change', async ev => { try { await API.saveSettings(Object.assign({}, S, { b12Months: +ev.target.value })); toast('Saved for every computer'); refresh(true); } catch (e) { toast("Couldn't save. Try again."); } });
+    $('#svcForm').addEventListener('submit', svcSave);
+    svcSync(true);
+  }
+  $('#svB12Months').value = String(S.b12Months || 3);
+  const by = $('#svBy'), cur = by.value || vaxOnDuty();
+  by.innerHTML = '<option value="">Choose…</option>' + [...new Set([...(S.vaccinators || []), cur].filter(Boolean))].map(v => `<option ${v === cur ? 'selected' : ''}>${esc(v)}</option>`).join('');
+  $('#svcAlert').innerHTML = SVC_ERR ? svcUpdateNote() : '';
+  $('#svSave').disabled = !!SVC_ERR;
+  const rows = svcRows().sort((a, b) => (b.givenAt || b.date).localeCompare(a.givenAt || a.date));
+  $('#svCount').textContent = rows.length ? `${rows.length} on record` : '';
+  $('#svRecent').innerHTML = SVC === null ? '<div class="empty">Loading…</div>' : rows.length ? rows.slice(0, 40).map(r => `<div class="row"><div class="time">${esc(shortDate(r.date))}</div>
+    <div class="who"><div class="nm">${esc(fullName(r))}</div><div class="sub"><span class="mono f f-dob">${esc(ukDate(r.dob))}</span>${r.phone ? `<span class="mono f">${esc(r.phone)}</span>` : ''}${r.vaccinator ? `<span class="f f-vac">${esc(r.vaccinator)}</span>` : ''}</div></div>
+    <div class="right"><span class="vtag ${VACCINES[r.vaccine].svc}">${esc(svcName(r.vaccine))}${r.dose ? ` · ${esc(VACCINES[r.vaccine].svc === 'b12' ? 'dose ' + r.dose : r.dose)}` : ''}</span><span class="mono small">${esc(r.batch || 'no batch')}</span>
+      <span class="small muted">${r.nextDue ? 'Next ' + esc(shortDate(r.nextDue)) : 'No next dose'}</span><button type="button" class="btn sm ghost" data-svcdel="${esc(r.id)}">Delete</button></div></div>`).join('') : '<div class="empty">Nothing recorded yet.</div>';
+  svcSync();
+}
+// Fills the dose number, product and next due date from what this patient had before.
+function svcCourseRows() {
+  const p = { nhs: $('#svNhs').value, surname: $('#svSurname').value.trim(), given: $('#svGiven').value.trim(), dob: parseDob($('#svDob').value) || '' };
+  if (!p.surname && !cleanNhs(p.nhs)) return [];
+  const k = personKey(p), v = svcVaccine();
+  return svcRows().filter(r => r.vaccine === v && personKey(r) === k).sort((a, b) => (a.givenAt || a.date).localeCompare(b.givenAt || b.date));
+}
+const svcVaccine = () => svcKind === 'b12' ? 'B12 injection' : $('#svTravel').value;
+function svcSync(resetProduct) {
+  $$('[data-svkind]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.svkind === svcKind)));
+  $('#svTravelBox').hidden = svcKind !== 'travel';
+  const v = svcVaccine(), prev = svcCourseRows(), last = prev[prev.length - 1];
+  const dose = $('#svDose'), m = doseCount(v);
+  if (svcKind === 'b12') {
+    const n = (parseInt(last?.dose, 10) || prev.length) + 1;
+    dose.innerHTML = Array.from({ length: Math.max(n + 2, 6) }, (_, i) => `<option value="${i + 1}" ${i + 1 === n ? 'selected' : ''}>Dose ${i + 1}</option>`).join('');
+  } else {
+    const lm = String(last?.dose || '').match(/^(\d+) of/), k = last ? (lm && +lm[1] < m ? +lm[1] + 1 : 'Booster') : 1;
+    dose.innerHTML = Array.from({ length: m }, (_, i) => `<option value="${i + 1} of ${m}" ${k === i + 1 ? 'selected' : ''}>Dose ${i + 1} of ${m}</option>`).join('') + `<option value="Booster" ${k === 'Booster' ? 'selected' : ''}>Booster</option>`;
+  }
+  if (resetProduct || !$('#svProduct').value) $('#svProduct').value = last?.product || (svcKind === 'b12' ? 'Hydroxocobalamin 1mg/1ml injection' : '');
+  $('#svHist').innerHTML = prev.length ? `<div class="alert info" style="margin-top:14px"><b>Had before:</b> ${prev.slice(-4).map(r => `${esc(shortDate(r.date))} (${esc(r.dose || '')})`).join(', ')}</div>` : '';
+  svcNextDue();
+}
+function svcNextDue() {
+  const v = svcVaccine(), date = $('#svDate').value || todayIso(), d = $('#svDose').value, c = courseOf(v);
+  let next = '', why = '';
+  if (svcKind === 'b12') { next = addGap(date, [S.b12Months || 3, 'm']); why = `${S.b12Months || 3} months after this one`; }
+  else if (c) {
+    const k = parseInt(d, 10), m = doseCount(v);
+    if (k && k < m) { next = addGap(date, c.gaps[k - 1]); why = `Usual gap before dose ${k + 1}`; }
+    else if (c.booster) { next = addGap(date, c.booster); why = `Usual booster gap (${c.booster[0]} years)`; }
+    else why = 'Course finished: no next dose';
+  }
+  $('#svNext').value = next; $('#svNextHint').textContent = why + (next ? '. Change it if needed.' : '');
+}
+let svcFindTimer;
+function svcFind() {
+  clearTimeout(svcFindTimer);
+  svcFindTimer = setTimeout(async () => {
+    const q = $('#svFind').value.trim().toLowerCase(), host = $('#svHits');
+    if (q.length < 2) { host.innerHTML = ''; return; }
+    const qn = cleanNhs(q), qd = parseDob(q);
+    const match = r => (qn.length >= 6 && cleanNhs(r.nhs).includes(qn)) || (qd && r.dob === qd) || `${r.surname} ${r.given}`.toLowerCase().includes(q) || `${r.given} ${r.surname}`.toLowerCase().includes(q);
+    let people = svcRows().filter(match);
+    try { people = people.concat(await API.search(q, '')); } catch (e) { /* still show B12 and travel matches */ }
+    const seen = new Set(), hits = [];
+    people.slice().reverse().forEach(r => { const k = personKey(r); if (!seen.has(k)) { seen.add(k); hits.push(r); } });
+    svcFind.hits = hits.slice(0, 8);
+    host.innerHTML = hits.length ? svcFind.hits.map((r, i) => `<div class="row"><div class="who"><div class="nm">${esc(fullName(r))}</div><div class="sub"><span class="mono f f-dob">${esc(ukDate(r.dob))}</span>${r.nhs ? `<span class="mono f f-nhs">${esc(fmtNhs(r.nhs))}</span>` : ''}<span class="f">${esc(VACCINES[r.vaccine]?.short || r.vaccine)} ${esc(shortDate(r.date))}</span></div></div><div class="right"><button type="button" class="btn sm primary" data-svpick="${i}">Use</button></div></div>`).join('') : '<div class="empty">No one found. Type their details below.</div>';
+  }, 250);
+}
+function svcFill(r, vaccine) {
+  svcPatient = r;
+  $('#svGiven').value = r.given || ''; $('#svSurname').value = r.surname || ''; $('#svDob').value = ukDate(r.dob); $('#svNhs').value = r.nhs ? fmtNhs(r.nhs) : '';
+  $('#svPhone').value = r.phone || ''; $('#svPostcode').value = r.postcode || '';
+  if (vaccine && isSvc(vaccine)) { svcKind = VACCINES[vaccine].svc; if (svcKind === 'travel') $('#svTravel').value = vaccine; }
+  else if (isSvc(r)) { svcKind = VACCINES[r.vaccine].svc; if (svcKind === 'travel') $('#svTravel').value = r.vaccine; }
+  $('#svFind').value = ''; $('#svHits').innerHTML = '';
+  svcSync(true);
+}
+function svcClear() { svcPatient = null; $('#svcForm').reset(); $('#svDate').value = todayIso(); $('#svHits').innerHTML = ''; renderSvc(); svcSync(true); }
+async function svcSave(ev) {
+  ev.preventDefault();
+  if (!me) return flashOperator();
+  if (SVC_ERR) return toast('B12 and travel need the one-time update first.');
+  const val = id => $('#' + id).value.trim();
+  const dob = parseDob(val('svDob')), v = svcVaccine(), date = val('svDate') || todayIso();
+  const errs = [];
+  if (!val('svSurname') || !val('svGiven')) errs.push('first and last name');
+  if (!dob) errs.push('date of birth');
+  if (!val('svBatch')) errs.push('batch');
+  if (!val('svBy')) errs.push('who gave it');
+  if (date > todayIso()) errs.push('a date that is not in the future');
+  if (errs.length) return toast('Please add: ' + errs.join(', ') + '.');
+  if (!val('svPhone') && $('#svNext').value) toast('Saved without a phone number: add one so the team can remind them.');
+  const time = date === todayIso() ? nowTime() : '12:00', stamp = `${date} ${time}`;
+  const row = { id: uid(), visitId: uid(), date, time, source: 'Walk-in', nhs: cleanNhs(val('svNhs')), surname: val('svSurname'), given: val('svGiven'), dob,
+    postcode: val('svPostcode').toUpperCase(), phone: val('svPhone'), vaccine: v, product: val('svProduct'), batch: val('svBatch').toUpperCase(),
+    eligibility: val('svPaid'), eligNote: '', consent: 'Patient', site: val('svSite'), vaccinator: val('svBy'), deskBy: me, location: 'Pharmacy',
+    status: 'entered', givenAt: stamp, enteredAt: stamp, enteredBy: SVC_BY, note: val('svNote'), updatedAt: new Date().toISOString(), address: '', gp: '',
+    nextDue: $('#svNext').value, dose: $('#svDose').value, followUp: '', followUpAt: '', followUpBy: '' };
+  $('#svSave').disabled = true;
+  try { await API.register({ rows: [row] }); } catch (e) { $('#svSave').disabled = false; return toast("Couldn't save. Check the internet connection and try again."); }
+  if (SVC && !SVC.some(x => x.id === row.id)) SVC.push(row);
+  toast(`Saved: ${svcName(v)} for ${row.given} ${row.surname}.${row.nextDue ? ' Next due ' + shortDate(row.nextDue) + '.' : ''}`);
+  const keepBatch = row.batch, keepBy = row.vaccinator;
+  svcClear(); $('#svBatch').value = keepBatch; $('#svBy').value = keepBy;
+  $('#svSave').disabled = !!SVC_ERR;
+  renderHome(); refresh(true);
+}
+async function setFollowUp(id, state) {
+  if (!me) return flashOperator();
+  const r = svcRows().find(x => x.id === id); if (!r) return;
+  const patch = { followUp: state, followUpAt: state ? `${todayIso()} ${nowTime()}` : '', followUpBy: state ? me : '' };
+  if (state === 'texted') {
+    const when = r.nextDue < todayIso() ? 'now due' : `due on ${parseIso(r.nextDue).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`;
+    await copyText(`Hello ${r.given}, this is PSM Pharmacy. Your ${nextDoseLabel(r).replace(/^B12 injection, dose \d+$/, 'next B12 injection').replace(/, dose (\d+) of (\d+)$/, ' (dose $1 of $2)')} is ${when}. Please pop in or call us on 0208 399 3165 to book. Thank you.`);
+    toast('Reminder message copied. Paste it into your texting app.');
+  }
+  const s = SVC && SVC.find(x => x.id === id); if (s) Object.assign(s, patch);
+  renderHome();
+  try { await API.update([id], patch); } catch (e) { toast("Couldn't save. Try again."); }
+  if (state === 'stopped') toast(`No more reminders for ${r.given} ${r.surname}'s ${svcName(r.vaccine)}.`);
+}
+// Clicks on Home and the B12 & Travel tab. Returns true when it handled the click.
+function svcClick(b, d) {
+  if (d.home) {
+    if (d.home === 'b12' || d.home === 'travel') { svcKind = d.home; showTab('svc'); svcSync(true); return true; }
+    showTab({ flu: 'desk', covid: 'desk', private: 'private', ravs: 'todo' }[d.home] || 'desk'); return true;
+  }
+  if (d.dueview) { dueView = d.dueview; renderHome(); return true; }
+  if ('fu' in d && d.id) { setFollowUp(d.id, d.fu); return true; }
+  if (d.svkind) { svcKind = d.svkind; svcSync(true); return true; }
+  if (d.svpick) { svcFill(svcFind.hits[+d.svpick]); return true; }
+  if (b.id === 'svClear') { svcClear(); return true; }
+  if (d.svcnext) { const r = svcRows().find(x => x.id === d.svcnext); if (r) { showTab('svc'); svcFill(r, r.vaccine); window.scrollTo({ top: 0, behavior: 'smooth' }); } return true; }
+  if (d.svcdel) {
+    const r = svcRows().find(x => x.id === d.svcdel); if (!r) return true;
+    openModal(`<h2>Delete this ${esc(svcName(r.vaccine))}?</h2><p>${esc(fullName(r))}, given ${esc(longDate(r.date))}. It disappears from every list and the Due next list.</p>
+      <div class="actions"><button type="button" class="btn" style="background:var(--bad);border-color:var(--bad);color:#fff" data-svcdelok="${esc(r.id)}">Delete</button><button type="button" class="btn ghost" data-close>Keep it</button></div>`);
+    return true;
+  }
+  if (d.svcdelok) {
+    closeModal(); const id = d.svcdelok;
+    if (SVC) SVC = SVC.filter(x => x.id !== id);
+    renderSvc(); renderHome();
+    API.update([id], { status: 'deleted' }).then(() => toast('Deleted')).catch(() => toast("Couldn't delete. Try again."));
+    return true;
+  }
+  return false;
+}
+
 /* ===================== events ===================== */
-let curTab = 'desk';
+let curTab = 'home';
 function showTab(name) {
-  if (!$('#tab-' + name)) name = 'desk';
+  if (!$('#tab-' + name)) name = 'home';
   curTab = name;
   $$('nav.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
   $$('section.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-' + name));
   store.set('psm.tab', name);
   if (name === 'private') loadPrivate();
   if (name === 'recall') loadRecall();
+  if (name === 'home') renderHome();
+  if (name === 'svc') renderSvc();
 }
 document.addEventListener('click', async ev => {
   if (ev.target.closest('#ravsCheck')) return checkRavs();
@@ -1980,6 +2359,7 @@ document.addEventListener('click', async ev => {
   const d = b.dataset;
   if (b.matches('[data-scrim]') && ev.target === b) return closeModal();
   if (d.tab) return showTab(d.tab);
+  if (svcClick(b, d)) return;
   if (d.goto) return showTab(d.goto);
   if (d.vax) {
     const v = d.vax;
@@ -2190,7 +2570,7 @@ window.addEventListener('message', async ev => {
 
 /* ===================== boot ===================== */
 $('#demoBanner').hidden = hasGas;
-showTab(store.get('psm.tab', 'desk'));
+showTab(store.get('psm.tab', 'home'));
 refresh(true);
 window.postMessage({ psm: 'app-hello' }, '*');
 setInterval(() => { if (!editing && document.visibilityState === 'visible') refresh(false); }, hasGas ? 12000 : 4000);

@@ -97,6 +97,12 @@ To turn the nightly backup on (once):
 
 The link stays the same.
 
+## Home, B12 and travel
+
+The app opens on **Home**: a tile for each service (Flu, COVID, B12, Travel, Private) and the **Due Next** list of everyone due their next B12 or travel dose. Staff press Called, Text (copies a reminder message to paste into your texting app), Booked or Not coming. Doses are recorded on the **B12 & Travel** tab. They never go on RAVS: the app is their record.
+
+B12 and travel need Code.gs from December 2026 or later (it adds the columns nextDue, dose, followUp, followUpAt, followUpBy to the Records tab by itself). Until it is pasted in, Home shows "One-time update needed" and flu and COVID carry on as normal.
+
 ## Where the data is
 
 Everything is in the **Records** tab of the app data sheet, with one row per vaccine given. You can open the sheet like any other. Please don't rename or reorder its columns.

@@ -13,7 +13,11 @@ const KEEP_BACKUPS = 30;
 const TZ = 'Europe/London';
 const COLS = ['id', 'visitId', 'date', 'time', 'source', 'nhs', 'surname', 'given', 'dob', 'postcode', 'phone',
   'vaccine', 'product', 'batch', 'eligibility', 'eligNote', 'consent', 'site', 'vaccinator', 'deskBy', 'location',
-  'status', 'givenAt', 'enteredAt', 'enteredBy', 'note', 'updatedAt', 'address', 'gp'];
+  'status', 'givenAt', 'enteredAt', 'enteredBy', 'note', 'updatedAt', 'address', 'gp',
+  // B12 and travel vaccines: when the next dose is due, which dose this was, and the team's follow-up (called, texted, booked, stopped).
+  'nextDue', 'dose', 'followUp', 'followUpAt', 'followUpBy'];
+// Services the app keeps its own record of (never RAVS), with a next dose due.
+const SERVICE_RE = /^(B12|Travel)/;
 
 // Where the latest screen (Index.html) is published. Changes only go live once merged into this branch on GitHub.
 // Leave UPDATE_URL empty to always use the Index file pasted into this project.
@@ -153,6 +157,12 @@ function setup_() {
     sh.setFrozenRows(1);
     sh.getRange('A:AC').setNumberFormat('@'); // keep NHS numbers, dates and batches as plain text
   }
+  // Sheets made before the B12 and travel columns: add the new columns and their headings once.
+  if (sh.getMaxColumns() < COLS.length) sh.insertColumnsAfter(sh.getMaxColumns(), COLS.length - sh.getMaxColumns());
+  if (sh.getRange(1, COLS.length).getValue() !== COLS[COLS.length - 1]) {
+    sh.getRange(1, 1, 1, COLS.length).setValues([COLS]).setFontWeight('bold');
+    sh.getRange(1, 30, sh.getMaxRows(), COLS.length - 29).setNumberFormat('@');
+  }
   let st = ss.getSheetByName(SETTINGS);
   if (!st) {
     st = ss.insertSheet(SETTINGS);
@@ -222,7 +232,7 @@ function apiBoard(clientVersion, today) {
   const live = rows.filter(r => r.date === today || r.status === 'given');
   const byDay = {};
   rows.forEach(r => {
-    if (r.status === 'checkedin') return;
+    if (r.status === 'checkedin' || SERVICE_RE.test(r.vaccine)) return; // B12 and travel have their own counts on Home
     const d = byDay[r.date] || (byDay[r.date] = { date: r.date, booked: 0, given: 0, entered: 0, notgiven: 0, waiting: 0, byVax: {} });
     if (r.status === 'booked') d.booked++;
     else if (r.status === 'waiting') d.waiting++;
@@ -339,6 +349,11 @@ function apiSaveSettings(s, meta) {
 
 function apiExport(from, to) {
   return readAll_().filter(r => r.date >= from && r.date <= to && r.status !== 'checkedin');
+}
+
+/* ---------- B12 and travel: every dose ever given, for the Due next list ---------- */
+function apiServices() {
+  return readAll_().filter(r => SERVICE_RE.test(r.vaccine) && r.status !== 'deleted' && r.status !== 'checkedin');
 }
 
 /* ---------- Recall list: past patients, one row per person ---------- */
