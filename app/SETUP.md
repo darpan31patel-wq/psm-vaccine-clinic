@@ -97,11 +97,15 @@ To turn the nightly backup on (once):
 
 The link stays the same.
 
-## Home, B12 and travel
+## Home: three dashboards
 
-The app opens on **Home**: a tile for each service (Flu, COVID, B12, Travel, Private) and the **Due Next** list of everyone due their next B12 or travel dose. Staff press Called, Text (copies a reminder message to paste into your texting app), Booked or Not coming. Doses are recorded on the **B12 & Travel** tab. They never go on RAVS: the app is their record.
+The app opens on **Home** with three big buttons. The header then shows only that dashboard's tabs (Home and Settings are always there).
 
-B12 and travel need Code.gs from December 2026 or later (it adds the columns nextDue, dose, followUp, followUpAt, followUpBy to the Records tab by itself). Until it is pasted in, Home shows "One-time update needed" and flu and COVID carry on as normal.
+- **COVID & Flu**: the clinic as before (Register patient, To enter onto RAVS, Bookings, Private, Possible opportunity, Records).
+- **B12 & Travel**: **Reminders** lists everyone due their next dose (Overdue, Next 7 days, Next 4 weeks, Booked, Everyone) with Called, Text (copies a reminder message to paste into your texting app), Booked, Give now and Not coming. **Record a jab** saves name, date of birth, gender, NHS number, address, postcode, mobile, vaccine, dose, batch, who gave it and the next due date (B12 every 3 months by default; travel courses use the usual UK gaps, always check the PGD). These never go on RAVS: the app is their record.
+- **Patient finder**: one RAVS look-up per press (needs the RAVS Helper and RAVS open), then name, date of birth, NHS number, address, postcode, GP, RAVS vaccinations and everything in this app in one box, with Copy all details.
+
+B12 and travel need Code.gs from December 2026 or later (it adds the columns nextDue, dose, followUp, followUpAt, followUpBy, gender to the Records tab by itself). Until it is pasted in, Home shows "One-time update needed" and flu and COVID carry on as normal.
 
 ## Where the data is
 

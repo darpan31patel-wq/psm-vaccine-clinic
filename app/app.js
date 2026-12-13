@@ -507,7 +507,7 @@ function renderAll(settingsChanged) {
   // Each part draws on its own, so a problem in one screen can't leave the operator box or the clinic form blank.
   const parts = [renderMe, renderFind, () => { $('#todayLabel').textContent = longDate(todayIso()); }];
   if (settingsChanged || !renderAll._f) parts.push(renderDeskForm, renderSettings);
-  parts.push(renderHome, renderSvc, renderDeskLists, renderVax, renderTodo, renderRecords, () => ($('#tab-private').classList.contains('on') ? loadPrivate() : renderPrivate()), () => { if (RECALL) renderRecall(); }, updateGive);
+  parts.push(renderHome, renderDue, renderSvc, renderFinder, renderDeskLists, renderVax, renderTodo, renderRecords, () => ($('#tab-private').classList.contains('on') ? loadPrivate() : renderPrivate()), () => { if (RECALL) renderRecall(); }, updateGive);
   if (!renderAll._f) renderAll._f = true; else parts.splice(1, 1);
   let failed = null;
   parts.forEach(fn => { try { fn(); } catch (e) { console.error(e); failed = failed || e; } });
@@ -729,6 +729,7 @@ function demoLookup(job) {
 }
 function onLookup(res) {
   if (res && recallCheck && res.id === recallCheck.id) return onRecallLookup(res);
+  if (res && finder.id && res.id === finder.id) return onFinderLookup(res);
   if (!res || res.id !== form.lookupId || form.step !== 'searching') return;
   findTimers.forEach(clearTimeout); findTimers = [];
   if (res.ok) { form.step = 'found'; form.found = res.patient; } else { form.step = 'error'; form.findMsg = res.error || 'RAVS could not find this patient.'; }
@@ -2074,53 +2075,52 @@ function dueRow(x) {
     <div class="acts">${btn('called', '📞 Called')}${btn('texted', '💬 Text')}${fu === 'booked' ? btn('', '↩ Undo') : btn('booked', '✓ Booked', 'primary')}
       <span class="more"><button type="button" class="linkbtn" data-svcnext="${esc(r.id)}" title="Record this dose now">Give now</button><button type="button" class="linkbtn" data-fu="stopped" data-id="${esc(r.id)}" title="Stop reminders for this course">Not coming</button></span></div></div>`;
 }
+// Home: three big doors, one per dashboard, each with the numbers that matter today.
 function renderHome() {
   const host = $('#homeBody'); if (!host) return;
   const t = todayIso(), h = new Date().getHours();
   const done = ROWS.filter(r => r.date === t && (r.status === 'given' || r.status === 'entered'));
   const kind = r => r.vaccine === 'COVID-19' ? 'covid' : /flu/i.test(r.vaccine) && !isPriv(r) ? 'flu' : '';
-  const notOn = k => ROWS.filter(r => r.status === 'given' && kind(r) === k).length;
-  const svcAll = svcRows(), svcToday = svcAll.filter(r => r.date === t), items = SVC ? dueItems() : [];
-  const nOver = items.filter(DUE_VIEWS[0][2]).length, nWeek = items.filter(DUE_VIEWS[1][2]).length;
-  const by = k => svcToday.filter(r => VACCINES[r.vaccine].svc === k).length;
-  const dueBy = (k, f) => items.filter(x => VACCINES[x.r.vaccine].svc === k && f(x)).length;
-  const priv = done.filter(r => isPriv(r));
-  const tag = (cls, txt) => `<span class="pill p-${cls}">${txt}</span>`;
-  const tile = (k, icon, name, meta, tags, nhs) => `<button type="button" class="stile s-${k}" data-home="${k}" data-noguard>${nhs ? '<span class="nhsmark">NHS</span>' : ''}<span class="ic" aria-hidden="true">${icon}</span><b>${name}</b><small>${meta}</small><span class="tags">${tags}</span></button>`;
-  const nf = done.filter(r => kind(r) === 'flu').length, nc = done.filter(r => kind(r) === 'covid').length;
-  const tiles = [
-    tile('flu', '💉', 'Flu', 'Register on the clinic screen', tag('ok', `${nf} today`) + (notOn('flu') ? tag('warn', `${notOn('flu')} not on RAVS`) : ''), true),
-    tile('covid', '🦠', 'COVID', 'Register on the clinic screen', tag('ok', `${nc} today`) + (notOn('covid') ? tag('warn', `${notOn('covid')} not on RAVS`) : ''), true),
-    tile('b12', '🔋', 'B12 Injection', `Every ${S.b12Months || 3} months`, tag('ok', `${by('b12')} today`) + (dueBy('b12', DUE_VIEWS[0][2]) ? tag('bad', `${dueBy('b12', DUE_VIEWS[0][2])} overdue`) : tag('neutral', `${dueBy('b12', DUE_VIEWS[1][2])} due this week`))),
-    tile('travel', '✈️', 'Travel Vaccines', 'Courses and boosters', tag('ok', `${by('travel')} today`) + (dueBy('travel', x => x.days <= 7 && x.r.followUp !== 'booked') ? tag('info', `${dueBy('travel', x => x.days <= 7 && x.r.followUp !== 'booked')} doses due`) : '')),
-    tile('private', '💷', 'Private Jabs', 'Private flu and COVID', tag('ok', `${priv.length} today`) + tag('neutral', money(priv.reduce((a, r) => a + priceOf(r.vaccine), 0)))),
-  ].join('');
-  const view = DUE_VIEWS.find(v => v[0] === dueView) || DUE_VIEWS[0];
-  const list = items.filter(view[2]);
-  const seg = DUE_VIEWS.map(([k, label, f]) => `<button type="button" class="chip small" data-dueview="${k}" data-noguard aria-pressed="${k === dueView}">${label} <b>${items.filter(f).length}</b></button>`).join('');
-  const empty = SVC === null ? 'Loading…' : { overdue: 'Nobody is overdue. 🎉', week: 'Nobody is due in the next 7 days.', month: 'Nobody is due in the next 4 weeks.', booked: 'Nobody booked in yet.', all: 'No B12 or travel patients yet. Record one on the B12 & Travel tab and they show here when their next dose is due.' }[dueView];
-  const courses = svcCourses().filter(c => VACCINES[c.last.vaccine].svc === 'travel' && c.last.followUp !== 'stopped' && /^(\d+) of (\d+)$/.test(c.last.dose || '') && +c.last.dose.split(' of ')[0] < +c.last.dose.split(' of ')[1]);
-  const ravsWait = ROWS.filter(r => r.status === 'given' && !isPriv(r));
+  const notOn = ROWS.filter(r => r.status === 'given' && !isPriv(r)).length;
+  const items = SVC ? dueItems() : [], over = items.filter(DUE_VIEWS[0][2]).length, week = items.filter(DUE_VIEWS[1][2]).length;
+  const svcToday = svcRows().filter(r => r.date === t).length;
+  const stat = (n, label, cls = '') => `<span class="dstat ${cls}"><b>${n}</b>${label}</span>`;
+  const door = (k, area, icon, name, sub, stats, go) => `<button type="button" class="door d-${k}" data-area-go="${area}" data-noguard>
+      <span class="ic" aria-hidden="true">${icon}</span><span class="dt"><b>${name}</b><small>${sub}</small></span><span class="dstats">${stats}</span><span class="dgo">${go} →</span></button>`;
   host.innerHTML = `
-    <div class="homehead"><h2>${h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'} 👋</h2><span>${esc(new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }))} · ${nWeek + nOver} due or overdue this week</span></div>
+    <div class="homehead"><h2>${h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'} 👋</h2><span>${esc(new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }))}</span></div>
     ${SVC_ERR ? svcUpdateNote() : ''}
-    <div class="stiles">${tiles}</div>
+    <div class="doors">
+      ${door('clinic', 'clinic', '💉🦠', 'COVID &amp; Flu', 'NHS and private flu and COVID clinic, RAVS, bookings and records',
+        stat(done.filter(r => kind(r) === 'flu').length, 'flu today') + stat(done.filter(r => kind(r) === 'covid').length, 'COVID today') + stat(notOn, 'not on RAVS yet', notOn ? 'warn' : 'ok'), 'Open clinic')}
+      ${door('svc', 'svc', '🔋✈️', 'B12 &amp; Travel', 'Record jabs and remind patients when their next dose is due',
+        stat(over, 'overdue', over ? 'bad' : 'ok') + stat(week, 'due in 7 days', week ? 'warn' : '') + stat(svcToday, 'given today'), 'Open reminders')}
+      ${door('finder', 'finder', '🔎', 'Patient finder', 'Look a patient up on RAVS and see all their details in one box',
+        stat('1', 'look-up per search') + stat(EXT.ready ? '✓' : '!', EXT.ready ? 'RAVS Helper ready' : 'RAVS Helper not found', EXT.ready ? 'ok' : 'warn'), 'Find a patient')}
+    </div>`;
+}
+// B12 & Travel reminders: everyone due their next dose, with the team's follow-up.
+function renderDue() {
+  const host = $('#dueBody'); if (!host) return;
+  const items = SVC ? dueItems() : [], t = todayIso();
+  const view = DUE_VIEWS.find(v => v[0] === dueView) || DUE_VIEWS[0], list = items.filter(view[2]);
+  const seg = DUE_VIEWS.map(([k, label, f]) => `<button type="button" class="chip small" data-dueview="${k}" data-noguard aria-pressed="${k === dueView}">${label} <b>${items.filter(f).length}</b></button>`).join('');
+  const empty = SVC === null ? 'Loading…' : { overdue: 'Nobody is overdue. 🎉', week: 'Nobody is due in the next 7 days.', month: 'Nobody is due in the next 4 weeks.', booked: 'Nobody booked in yet.', all: 'No B12 or travel patients yet. Press Record a jab to add one.' }[dueView];
+  const courses = svcCourses().filter(c => VACCINES[c.last.vaccine].svc === 'travel' && c.last.followUp !== 'stopped' && /^(\d+) of (\d+)$/.test(c.last.dose || '') && +c.last.dose.split(' of ')[0] < +c.last.dose.split(' of ')[1]);
+  const all = svcRows(), b12 = all.filter(r => VACCINES[r.vaccine].svc === 'b12'), tr = all.filter(r => VACCINES[r.vaccine].svc === 'travel');
+  const people = list => new Set(list.map(personKey)).size;
+  const mini = (n, label) => `<div><b>${n}</b><span>${label}</span></div>`;
+  host.innerHTML = `
+    <div class="pagehead"><h2>B12 &amp; Travel reminders</h2><span class="hsub small muted">Who is due their next dose. Call or text, then tick them off.</span><span class="sp"></span><button type="button" class="btn primary" data-tab="svc">+ Record a jab</button></div>
+    ${SVC_ERR ? svcUpdateNote() : ''}
     <div class="homegrid">
       <section class="panel duepanel">
-        <div class="hrow"><h2>⏰ Due Next</h2><span class="hsub small muted">Everyone due their next B12 or travel dose. Call or text, then tick them off.</span></div>
         <div class="vaxpick dueseg">${seg}</div>
         <div class="duelist">${list.length ? list.map(dueRow).join('') : `<div class="empty">${empty}</div>`}</div>
       </section>
       <div class="homeside">
-        <section class="panel"><h2>📊 Today</h2><div class="minis">
-          <div><b>${new Set(done.map(r => r.visitId)).size + svcToday.length}</b><span>Patients seen</span></div>
-          <div><b>${done.length + svcToday.length}</b><span>Jabs given</span></div>
-          <div><b>${money(priv.reduce((a, r) => a + priceOf(r.vaccine), 0))}</b><span>Private taken</span></div></div></section>
-        <section class="panel ravspanel"><h2>🔗 RAVS</h2><p class="small muted">Flu, COVID and other NHS vaccines go on RAVS. B12 and travel stay in this app.</p>
-          <ul class="hkv"><li><span>Flu not on RAVS yet</span>${tag(notOn('flu') ? 'warn' : 'ok', notOn('flu'))}</li><li><span>COVID not on RAVS yet</span>${tag(notOn('covid') ? 'warn' : 'ok', notOn('covid'))}</li>
-          <li><span>Other NHS not on RAVS yet</span>${tag(ravsWait.length - notOn('flu') - notOn('covid') ? 'warn' : 'ok', ravsWait.length - notOn('flu') - notOn('covid'))}</li></ul>
-          <button type="button" class="btn primary block" data-home="ravs" data-noguard>Go to To enter onto RAVS →</button></section>
-        <section class="panel"><h2>✈️ Travel Courses</h2>${courses.length ? courses.map(c => { const [k, m] = c.last.dose.split(' of ').map(Number); return `<div class="course"><span>${esc(fullName(c.last))}<small>${esc(svcName(c.last.vaccine))}</small></span><span class="dots" title="${k} of ${m} doses">${Array.from({ length: m }, (_, i) => `<i class="${i < k ? 'd' : ''}"></i>`).join('')}</span></div>`; }).join('') : '<p class="small muted">No travel courses part way through.</p>'}</section>
+        <section class="panel"><h2>📊 At a glance</h2><div class="minis">${mini(people(b12), 'B12 patients')}${mini(people(tr), 'Travel patients')}${mini(all.filter(r => r.date === t).length, 'Given today')}</div></section>
+        <section class="panel"><h2>✈️ Travel courses</h2>${courses.length ? courses.map(c => { const [k, m] = c.last.dose.split(' of ').map(Number); return `<div class="course"><span>${esc(fullName(c.last))}<small>${esc(svcName(c.last.vaccine))}</small></span><span class="dots" title="${k} of ${m} doses">${Array.from({ length: m }, (_, i) => `<i class="${i < k ? 'd' : ''}"></i>`).join('')}</span></div>`; }).join('') : '<p class="small muted">No travel courses part way through.</p>'}</section>
       </div>
     </div>`;
 }
@@ -2132,7 +2132,7 @@ function svcUpdateNote() {
 let svcPatient = null;
 function svcFormHtml() {
   const sites = SITES.slice(0, 2).map(s => `<option>${esc(s)}</option>`).join('');
-  return `<div class="pagehead"><h2>B12 &amp; Travel</h2><span class="hsub small muted">This app is the record for these. They don't go on RAVS.</span><span class="sp"></span>
+  return `<div class="pagehead"><h2>Record a B12 or travel jab</h2><span class="hsub small muted">This app is the record for these. They don't go on RAVS.</span><span class="sp"></span>
       <label class="small">B12 every <select id="svB12Months" aria-label="Months between B12 injections">${[1, 2, 3, 4, 6].map(n => `<option value="${n}">${n} month${n > 1 ? 's' : ''}</option>`).join('')}</select></label></div>
     <div id="svcAlert"></div>
     <form class="grid2 desk" id="svcForm" autocomplete="off">
@@ -2145,7 +2145,9 @@ function svcFormHtml() {
           <div class="f half"><label for="svDob">Date of birth</label><input id="svDob" class="mono" inputmode="numeric" placeholder="dd/mm/yyyy"></div>
           <div class="f half"><label for="svPhone">Mobile (for reminders)</label><input id="svPhone" class="mono" inputmode="tel"></div>
           <div class="f half"><label for="svNhs">NHS number <span class="muted">(optional)</span></label><input id="svNhs" class="mono" inputmode="numeric"></div>
-          <div class="f half"><label for="svPostcode">Postcode <span class="muted">(optional)</span></label><input id="svPostcode" class="mono"></div>
+          <div class="f half"><label for="svGender">Gender</label><select id="svGender"><option value=""></option><option>Female</option><option>Male</option><option>Other</option><option>Not known</option></select></div>
+          <div class="f half"><label for="svPostcode">Postcode</label><input id="svPostcode" class="mono"></div>
+          <div class="f"><label for="svAddress">Address</label><input id="svAddress"></div>
         </div>
         <div id="svHist"></div>
       </section>
@@ -2250,7 +2252,7 @@ function svcFind() {
 function svcFill(r, vaccine) {
   svcPatient = r;
   $('#svGiven').value = r.given || ''; $('#svSurname').value = r.surname || ''; $('#svDob').value = ukDate(r.dob); $('#svNhs').value = r.nhs ? fmtNhs(r.nhs) : '';
-  $('#svPhone').value = r.phone || ''; $('#svPostcode').value = r.postcode || '';
+  $('#svPhone').value = r.phone || ''; $('#svPostcode').value = r.postcode || ''; $('#svAddress').value = r.address || ''; $('#svGender').value = r.gender || '';
   if (vaccine && isSvc(vaccine)) { svcKind = VACCINES[vaccine].svc; if (svcKind === 'travel') $('#svTravel').value = vaccine; }
   else if (isSvc(r)) { svcKind = VACCINES[r.vaccine].svc; if (svcKind === 'travel') $('#svTravel').value = r.vaccine; }
   $('#svFind').value = ''; $('#svHits').innerHTML = '';
@@ -2275,8 +2277,8 @@ async function svcSave(ev) {
   const row = { id: uid(), visitId: uid(), date, time, source: 'Walk-in', nhs: cleanNhs(val('svNhs')), surname: val('svSurname'), given: val('svGiven'), dob,
     postcode: val('svPostcode').toUpperCase(), phone: val('svPhone'), vaccine: v, product: val('svProduct'), batch: val('svBatch').toUpperCase(),
     eligibility: val('svPaid'), eligNote: '', consent: 'Patient', site: val('svSite'), vaccinator: val('svBy'), deskBy: me, location: 'Pharmacy',
-    status: 'entered', givenAt: stamp, enteredAt: stamp, enteredBy: SVC_BY, note: val('svNote'), updatedAt: new Date().toISOString(), address: '', gp: '',
-    nextDue: $('#svNext').value, dose: $('#svDose').value, followUp: '', followUpAt: '', followUpBy: '' };
+    status: 'entered', givenAt: stamp, enteredAt: stamp, enteredBy: SVC_BY, note: val('svNote'), updatedAt: new Date().toISOString(), address: val('svAddress'), gp: '',
+    nextDue: $('#svNext').value, dose: $('#svDose').value, followUp: '', followUpAt: '', followUpBy: '', gender: val('svGender') };
   $('#svSave').disabled = true;
   try { await API.register({ rows: [row] }); } catch (e) { $('#svSave').disabled = false; return toast("Couldn't save. Check the internet connection and try again."); }
   if (SVC && !SVC.some(x => x.id === row.id)) SVC.push(row);
@@ -2284,7 +2286,7 @@ async function svcSave(ev) {
   const keepBatch = row.batch, keepBy = row.vaccinator;
   svcClear(); $('#svBatch').value = keepBatch; $('#svBy').value = keepBy;
   $('#svSave').disabled = !!SVC_ERR;
-  renderHome(); refresh(true);
+  renderDue(); refresh(true);
 }
 async function setFollowUp(id, state) {
   if (!me) return flashOperator();
@@ -2296,17 +2298,18 @@ async function setFollowUp(id, state) {
     toast('Reminder message copied. Paste it into your texting app.');
   }
   const s = SVC && SVC.find(x => x.id === id); if (s) Object.assign(s, patch);
-  renderHome();
+  renderDue();
   try { await API.update([id], patch); } catch (e) { toast("Couldn't save. Try again."); }
   if (state === 'stopped') toast(`No more reminders for ${r.given} ${r.surname}'s ${svcName(r.vaccine)}.`);
 }
 // Clicks on Home and the B12 & Travel tab. Returns true when it handled the click.
 function svcClick(b, d) {
+  if (d.areaGo) { showTab(AREA_START[d.areaGo] || 'home'); return true; }
   if (d.home) {
     if (d.home === 'b12' || d.home === 'travel') { svcKind = d.home; showTab('svc'); svcSync(true); return true; }
     showTab({ flu: 'desk', covid: 'desk', private: 'private', ravs: 'todo' }[d.home] || 'desk'); return true;
   }
-  if (d.dueview) { dueView = d.dueview; renderHome(); return true; }
+  if (d.dueview) { dueView = d.dueview; renderDue(); return true; }
   if ('fu' in d && d.id) { setFollowUp(d.id, d.fu); return true; }
   if (d.svkind) { svcKind = d.svkind; svcSync(true); return true; }
   if (d.svpick) { svcFill(svcFind.hits[+d.svpick]); return true; }
@@ -2321,18 +2324,145 @@ function svcClick(b, d) {
   if (d.svcdelok) {
     closeModal(); const id = d.svcdelok;
     if (SVC) SVC = SVC.filter(x => x.id !== id);
-    renderSvc(); renderHome();
+    renderSvc(); renderDue();
     API.update([id], { status: 'deleted' }).then(() => toast('Deleted')).catch(() => toast("Couldn't delete. Try again."));
     return true;
   }
   return false;
 }
 
+/* ---------- Patient finder: one RAVS look-up, all details in one box ---------- */
+// Staff press the button for each search: one RAVS look-up per press, never in the background.
+let finder = { id: '', step: 'idle', res: null, msg: '', status: '', app: null, timers: [] };
+function finderHtml() {
+  return `<div class="pagehead"><h2>Patient finder</h2><span class="hsub small muted">Looks the patient up on RAVS once, and shows everything we know in one box.</span></div>
+    <div class="findgrid">
+      <form class="panel box" id="fiForm" autocomplete="off">
+        <div class="hrow"><h2><span class="num">1</span>Who are you looking for?</h2></div>
+        <p class="lede">The NHS number on its own, or first name, last name and date of birth. Postcode helps.</p>
+        <div class="fields" style="margin-top:14px">
+          <div class="f"><label for="fiNhs">NHS number</label><input id="fiNhs" class="mono" inputmode="numeric" placeholder="000 000 0000"></div>
+          <div class="f half"><label for="fiGiven">First name</label><input id="fiGiven"></div>
+          <div class="f half"><label for="fiSurname">Last name</label><input id="fiSurname"></div>
+          <div class="f half"><label for="fiDob">Date of birth</label><input id="fiDob" class="mono" inputmode="numeric" placeholder="dd/mm/yyyy"></div>
+          <div class="f half"><label for="fiPostcode">Postcode</label><input id="fiPostcode" class="mono"></div>
+        </div>
+        <div class="actions"><button class="btn primary lg" type="submit" id="fiGo">🔎 Look up on RAVS</button><button class="btn ghost" type="button" id="fiApp">Search this app only</button><button class="btn ghost sm" type="button" id="fiClear">Clear</button></div>
+        <div id="fiMsg"></div>
+      </form>
+      <section class="panel fibox" id="fiResult"></section>
+    </div>`;
+}
+function renderFinder() {
+  const host = $('#finderBody'); if (!host) return;
+  if (!host.dataset.built) {
+    host.innerHTML = finderHtml(); host.dataset.built = '1';
+    $('#fiForm').addEventListener('submit', ev => { ev.preventDefault(); finderLookup(true); });
+  }
+  $('#fiGo').disabled = finder.step === 'searching';
+  $('#fiMsg').innerHTML = finder.msg ? `<div class="alert ${finder.step === 'error' ? 'bad' : 'warn'}" style="margin-top:14px">${esc(finder.msg)}</div>` : '';
+  const box = $('#fiResult');
+  if (finder.step === 'searching') { box.innerHTML = `<div class="fiwait"><span class="spin" aria-hidden="true"></span><b>Looking on RAVS…</b><span class="small muted">${esc(finder.status || 'Keep the RAVS tab open and logged in.')}</span></div>`; return; }
+  if (!finder.res && !finder.app) { box.innerHTML = `<div class="fiempty"><span aria-hidden="true">🔎</span><b>Patient details show here</b><span class="small muted">Name, date of birth, NHS number, address, GP, vaccinations on RAVS, and everything in this app: flu and COVID visits, B12 and travel doses, and past seasons.</span></div>`; return; }
+  const p = finder.res || {}, nm = splitName(p.name || ''), q = finder.query || {};
+  const dob = p.dob || q.dob, nhs = p.nhs || q.nhs, age = dob ? ageOn(dob, todayIso()) : '';
+  const kv = (k, v) => v ? `<div class="fikv"><span>${k}</span><b>${v}</b></div>` : '';
+  const hist = finder.res ? parseHistory(p.history) : { rows: [] };
+  const app = finder.app || { clinic: [], svc: [], recall: null };
+  const nameTxt = p.name ? `${nm.given} ${nm.surname}` : `${q.given || ''} ${(q.surname || '').toUpperCase()}`.trim();
+  box.innerHTML = `
+    <div class="hrow"><h2>${esc(nameTxt || 'Patient')}</h2>${finder.res ? '<span class="pill p-ok">✓ Found on RAVS</span>' : '<span class="pill p-neutral">This app only</span>'}<span class="sp"></span><button type="button" class="btn sm" id="fiCopy">Copy all details</button></div>
+    <div class="fikvs">${kv('Date of birth', dob ? `${esc(ukDate(dob))} <span class="muted">(${age})</span>` : '')}${kv('NHS number', nhs ? `<span class="mono">${esc(fmtNhs(nhs))}</span>` : '')}
+      ${kv('Address', esc(p.address || app.address || ''))}${kv('Postcode', esc(postcodeFrom(p.address) || q.postcode || app.postcode || ''))}${kv('GP', esc(p.gp || ''))}${kv('Phone', esc(app.phone || ''))}${kv('Gender', esc(app.gender || ''))}</div>
+    ${finder.res ? `<h3 class="sect">Vaccinations on RAVS</h3>${hist.rows.length ? `<div class="tablewrap"><table class="fitable"><thead><tr><th>Date</th><th>Vaccine</th><th>Product</th></tr></thead><tbody>${hist.rows.map(r => `<tr><td class="mono">${esc(r.date)}</td><td>${esc(r.vaccine)}</td><td class="small">${esc(r.product)}</td></tr>`).join('')}</tbody></table></div>` : `<p class="small muted">${esc(hist.text || 'None listed.')}</p>`}` : ''}
+    <h3 class="sect">In this app</h3>
+    <div class="fiapp">
+      <div><b>Flu and COVID this season</b>${app.clinic.length ? app.clinic.map(r => `<span>${esc(shortDate(r.date))} · ${esc(VACCINES[r.vaccine]?.short || r.vaccine)} · ${esc(isPriv(r) ? 'Private' : STATUS_LABEL[r.status] || r.status)}</span>`).join('') : '<span class="muted">None</span>'}</div>
+      <div><b>B12 and travel</b>${app.svc.length ? app.svc.map(r => `<span>${esc(shortDate(r.date))} · ${esc(svcName(r.vaccine))}${r.dose ? ' (' + esc(r.dose) + ')' : ''}${r.nextDue ? ' · next ' + esc(shortDate(r.nextDue)) : ''}</span>`).join('') : '<span class="muted">None</span>'}</div>
+      <div><b>Past seasons</b>${app.recall ? `<span>${esc(app.recall.history || '')}</span>` : '<span class="muted">Not in the old season lists</span>'}</div>
+    </div>
+    <div class="actions"><button type="button" class="btn primary" id="fiToSvc">🔋 Record B12 or travel jab</button><button type="button" class="btn" id="fiToDesk">💉 Register for flu or COVID</button></div>`;
+}
+function finderQuery() {
+  const v = id => $('#' + id).value.trim();
+  return { nhs: cleanNhs(v('fiNhs')), given: v('fiGiven'), surname: v('fiSurname').toUpperCase(), dob: parseDob(v('fiDob')) || '', postcode: fmtPostcode(v('fiPostcode')) };
+}
+function finderStop() { finder.timers.forEach(clearTimeout); finder.timers = []; if (finder.id && EXT.ready) window.postMessage({ psm: 'app-lookup-cancel', id: finder.id }, '*'); finder.id = ''; }
+function finderLookup(useRavs) {
+  if (!me) return flashOperator();
+  const q = finderQuery();
+  if (q.nhs && !nhsValid(q.nhs)) { finder.step = 'error'; finder.msg = 'That NHS number is not valid. Check the digits.'; return renderFinder(); }
+  if (!q.nhs && !(q.surname && (q.dob || !useRavs))) { finder.step = 'error'; finder.msg = useRavs ? 'Enter the NHS number, or first name, last name and date of birth.' : 'Enter the NHS number or a last name.'; return renderFinder(); }
+  if (useRavs && q.given === '' && !q.nhs) { finder.step = 'error'; finder.msg = 'RAVS needs the first name too.'; return renderFinder(); }
+  finderStop(); finder.query = q; finder.res = null; finder.msg = ''; finder.status = '';
+  finderApp(q);
+  if (!useRavs) { finder.step = 'done'; return renderFinder(); }
+  if (hasGas && !EXT.ready) { finder.step = 'error'; finder.msg = "The RAVS Helper isn't connected in this Chrome. Open RAVS, log in, then press Check RAVS at the top. The app's own records are shown below."; return renderFinder(); }
+  finder.id = 'fi' + uid(); finder.step = 'searching'; renderFinder();
+  const job = { id: finder.id, nhs: q.nhs, given: q.given, surname: q.surname, dob: q.dob, postcode: q.postcode };
+  finder.timers.push(setTimeout(() => { if (finder.step === 'searching' && finder.id === job.id) { finderStop(); finder.step = 'error'; finder.msg = "RAVS didn't answer within a minute. Look at the RAVS tab to see where it stopped, then try again."; renderFinder(); } }, 60000));
+  if (EXT.ready) window.postMessage({ psm: 'app-lookup', job }, '*');
+  else setTimeout(() => onFinderLookup(demoLookup(job)), 1200);
+}
+function onFinderLookup(res) {
+  if (!res || res.id !== finder.id) return;
+  finder.timers.forEach(clearTimeout); finder.timers = []; finder.id = '';
+  if (res.ok) {
+    finder.step = 'done'; finder.res = res.patient;
+    const p = res.patient, nm = splitName(p.name);
+    finderApp({ nhs: p.nhs || finder.query.nhs, surname: nm.surname || finder.query.surname, given: nm.given || finder.query.given, dob: p.dob || finder.query.dob });
+  } else { finder.step = 'error'; finder.msg = res.error || 'RAVS could not find this patient.'; }
+  renderFinder();
+}
+// Everything the app already holds for this person: this season's clinic, B12 and travel, old seasons.
+async function finderApp(q) {
+  const same = r => (q.nhs && cleanNhs(r.nhs) === q.nhs) || (q.surname && String(r.surname || '').toUpperCase() === q.surname && (!q.dob || r.dob === q.dob));
+  const svc = svcRows().filter(same).sort((a, b) => (b.givenAt || b.date).localeCompare(a.givenAt || a.date));
+  let clinic = [];
+  try { clinic = (await API.search(q.nhs || q.surname, S.seasonStart || '')).filter(r => same(r) && !isSvc(r) && r.status !== 'booked'); } catch (e) { console.warn(e); }
+  if (!RECALL) { try { await loadRecall(); } catch (e) { /* old seasons are optional here */ } }
+  const recall = (RECALL || []).find(same) || null;
+  const latest = [...svc, ...clinic].find(r => r.phone || r.address) || {};
+  finder.app = { clinic, svc, recall, phone: latest.phone || recall?.phone || '', address: latest.address || recall?.address || '', postcode: latest.postcode || recall?.postcode || '', gender: svc.find(r => r.gender)?.gender || recall?.gender || '' };
+  if (finder.step !== 'searching') renderFinder();
+}
+function finderPatient() {
+  const p = finder.res || {}, q = finder.query || {}, nm = p.name ? splitName(p.name) : { given: q.given, surname: q.surname }, a = finder.app || {};
+  return { given: nm.given, surname: nm.surname, dob: p.dob || q.dob, nhs: p.nhs || q.nhs, postcode: postcodeFrom(p.address) || q.postcode || a.postcode, address: p.address || a.address || '', phone: a.phone || '', gender: a.gender || '' };
+}
+function finderClick(b) {
+  if (b.id === 'fiApp') { finderLookup(false); return true; }
+  if (b.id === 'fiClear') { finderStop(); finder = { id: '', step: 'idle', res: null, msg: '', status: '', app: null, timers: [] }; $('#fiForm').reset(); renderFinder(); return true; }
+  if (b.id === 'fiCopy') {
+    const p = finderPatient(), r = finder.res || {};
+    copyText([`Name: ${p.given} ${p.surname}`, `Date of birth: ${ukDate(p.dob)}`, `NHS number: ${fmtNhs(p.nhs || '')}`, `Address: ${p.address}`, `Postcode: ${p.postcode || ''}`, r.gp ? `GP: ${r.gp}` : '', p.phone ? `Phone: ${p.phone}` : ''].filter(Boolean).join('\n'));
+    toast('Details copied'); return true;
+  }
+  if (b.id === 'fiToSvc') { const p = finderPatient(); showTab('svc'); svcFill(p); return true; }
+  if (b.id === 'fiToDesk') {
+    const p = finderPatient(); showTab('desk');
+    $('#fNhs').value = p.nhs ? fmtNhs(p.nhs) : ''; $('#fDob').value = ukDate(p.dob); $('#fGiven').value = p.given || ''; $('#fSurname').value = p.surname || ''; $('#fPostcode').value = p.postcode || '';
+    toast('Details filled in. Press Search RAVS to confirm.'); return true;
+  }
+  return false;
+}
+
+/* ---------- Dashboards: the header shows only the tabs of the dashboard you are in ---------- */
+const AREAS = { home: ['home'], clinic: ['desk', 'todo', 'bookings', 'private', 'recall', 'records'], svc: ['due', 'svc'], finder: ['finder'] };
+const AREA_START = { home: 'home', clinic: 'desk', svc: 'due', finder: 'finder' };
+let curArea = 'home';
+function setArea(tab) {
+  const a = Object.keys(AREAS).find(k => AREAS[k].includes(tab));
+  if (a) curArea = a; // Settings keeps the dashboard you came from
+  document.body.dataset.area = curArea;
+  $$('nav.tabs button').forEach(b => { b.hidden = !(b.dataset.area === 'all' || b.dataset.area === curArea); });
+}
+
 /* ===================== events ===================== */
 let curTab = 'home';
 function showTab(name) {
   if (!$('#tab-' + name)) name = 'home';
-  curTab = name;
+  curTab = name; setArea(name);
   $$('nav.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
   $$('section.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-' + name));
   store.set('psm.tab', name);
@@ -2340,6 +2470,8 @@ function showTab(name) {
   if (name === 'recall') loadRecall();
   if (name === 'home') renderHome();
   if (name === 'svc') renderSvc();
+  if (name === 'due') renderDue();
+  if (name === 'finder') renderFinder();
 }
 document.addEventListener('click', async ev => {
   if (ev.target.closest('#ravsCheck')) return checkRavs();
@@ -2359,7 +2491,7 @@ document.addEventListener('click', async ev => {
   const d = b.dataset;
   if (b.matches('[data-scrim]') && ev.target === b) return closeModal();
   if (d.tab) return showTab(d.tab);
-  if (svcClick(b, d)) return;
+  if (svcClick(b, d) || finderClick(b)) return;
   if (d.goto) return showTab(d.goto);
   if (d.vax) {
     const v = d.vax;
@@ -2551,6 +2683,7 @@ window.addEventListener('message', async ev => {
     if (form.step === 'searching') { cancelFind(); form.step = 'error'; form.findMsg = "This page can't reach the RAVS Helper (it was probably updated after the page opened). Reload this page (Cmd+R) and search again."; renderFind(); }
   }
   if (d.psm === 'ext-lookup-started' && d.id === form.lookupId) { form.lookupStarted = true; if (d.status) { form.findStatus = d.status; renderFind(); } }
+  if (d.psm === 'ext-lookup-status' && finder.id && d.id === finder.id) { finder.status = d.text || ''; renderFinder(); }
   if (d.psm === 'ext-lookup-status' && d.id === form.lookupId && form.step === 'searching') { form.lookupStarted = form.lookupHeard = true; form.findStatus = d.text || ''; renderFind(); }
   if (d.psm === 'ext-lookup' && Array.isArray(d.results)) { d.results.forEach(onLookup); window.postMessage({ psm: 'app-lookup-ack', ids: d.results.map(x => x.id) }, '*'); }
   if (d.psm === 'ext-vaccinators' && Array.isArray(d.names) && d.names.length) onRavsVaccinators(d.names, d.at, d.emails);

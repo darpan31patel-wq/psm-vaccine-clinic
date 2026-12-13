@@ -15,7 +15,7 @@ const COLS = ['id', 'visitId', 'date', 'time', 'source', 'nhs', 'surname', 'give
   'vaccine', 'product', 'batch', 'eligibility', 'eligNote', 'consent', 'site', 'vaccinator', 'deskBy', 'location',
   'status', 'givenAt', 'enteredAt', 'enteredBy', 'note', 'updatedAt', 'address', 'gp',
   // B12 and travel vaccines: when the next dose is due, which dose this was, and the team's follow-up (called, texted, booked, stopped).
-  'nextDue', 'dose', 'followUp', 'followUpAt', 'followUpBy'];
+  'nextDue', 'dose', 'followUp', 'followUpAt', 'followUpBy', 'gender'];
 // Services the app keeps its own record of (never RAVS), with a next dose due.
 const SERVICE_RE = /^(B12|Travel)/;
 

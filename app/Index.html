@@ -590,6 +590,37 @@ ol.steps { margin: 12px 0 0; padding-left: 22px; display: grid; gap: 8px; }
 .svhits:empty { display: none; } .svhits { margin-top: 8px; max-height: 260px; overflow: auto; }
 @media (max-width: 1100px) { .stiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } .homegrid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .stiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .duerow { grid-template-columns: 6px minmax(0, 1fr); } .duerow > :not(.dbar) { grid-column: 2; } .duerow .acts { justify-content: start; } .duerow .more { justify-content: flex-start; } }
+/* Home doors: one big button per dashboard */
+.doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.door { --c: var(--accent); --cs: var(--accent-soft); display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-height: 380px; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
+  background: linear-gradient(180deg, var(--cs), var(--surface) 55%); border: 2px solid var(--line); border-top: 10px solid var(--c); border-radius: 20px; padding: 26px 26px 22px; box-shadow: var(--shadow); transition: transform .15s, box-shadow .15s, border-color .15s; }
+.door:hover, .door:focus-visible { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(20, 35, 42, .14); border-color: var(--c); }
+.door .ic { font-size: 44px; line-height: 1; }
+.door .dt b { display: block; font-size: 30px; line-height: 1.1; color: var(--c); }
+.door .dt small { display: block; margin-top: 6px; color: var(--muted); font-size: 15.5px; }
+.door .dstats { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.dstat { display: flex; align-items: baseline; gap: 10px; padding: 8px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-size: 15px; color: var(--muted); }
+.dstat b { font-size: 22px; font-family: var(--font-mono); color: var(--ink); min-width: 1.6em; }
+.dstat.warn b { color: var(--warn); } .dstat.bad b { color: var(--bad); } .dstat.ok b { color: var(--ok); }
+.door .dgo { margin-top: auto; align-self: stretch; text-align: center; background: var(--c); color: #fff; font-weight: 700; font-size: 17px; padding: 12px; border-radius: 999px; }
+.d-clinic { --c: var(--flu); --cs: var(--flu-soft); } .d-svc { --c: var(--b12); --cs: var(--b12-soft); } .d-finder { --c: #005EB8; --cs: var(--info-soft); }
+@media (prefers-color-scheme: dark) { .d-finder { --c: #8db4ef; } .door .dgo { color: #0f1719; } }
+nav.tabs .areago { font-weight: 800; }
+@media (max-width: 1000px) { .doors { grid-template-columns: minmax(0, 1fr); } .door { min-height: 0; } }
+/* Patient finder */
+.findgrid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr); gap: 18px; align-items: start; }
+.fibox { min-height: 420px; border-top: 6px solid #005EB8; }
+.fiempty, .fiwait { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 360px; text-align: center; max-width: 420px; margin: 0 auto; }
+.fiempty > span:first-child { font-size: 48px; }
+.fikvs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; margin: 12px 0 6px; }
+.fikv { display: flex; flex-direction: column; padding: 8px 12px; background: var(--surface-2); border-radius: 10px; min-width: 0; }
+.fikv span { font-size: 13px; color: var(--muted); } .fikv b { overflow-wrap: anywhere; }
+.fitable { width: 100%; font-size: 14px; } .fitable th { text-align: left; } .fitable td { white-space: normal; vertical-align: top; } .fitable td.mono { white-space: nowrap; }
+.fiapp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.fiapp > div { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+.fiwait .spin { width: 34px; height: 34px; border-width: 4px; border-top-color: #005EB8; }
+@media (max-width: 1000px) { .findgrid { grid-template-columns: minmax(0, 1fr); } .fiapp { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) { .fikvs { grid-template-columns: minmax(0, 1fr); } }
 </style>
 
 <div id="appError" class="demo-banner" hidden style="background:var(--bad-soft);color:var(--bad);font-weight:600"></div>
@@ -598,15 +629,20 @@ ol.steps { margin: 12px 0 0; padding-left: 22px; display: grid; gap: 8px; }
   <div class="wrap topin">
     <div class="brand"><img class="brandlogo" src="https://raw.githubusercontent.com/darpan31patel-wq/psm-vaccine-clinic/main/app/psm-logo.png" alt="PSM Pharmacy" width="75" height="62"><span class="bt"><b>PSM Vaccine Clinic</b><small id="todayLabel"></small></span></div>
     <nav class="tabs" role="tablist">
-      <button type="button" role="tab" data-tab="home" aria-selected="false">&#x1F3E0; Home</button>
-      <button type="button" role="tab" data-tab="desk" aria-selected="true">Register patient <span class="count" id="cDesk"></span></button>
-      <button type="button" role="tab" data-tab="todo" aria-selected="false">To enter onto RAVS <span class="count" id="cTodo"></span></button>
-      <button type="button" role="tab" data-tab="bookings" aria-selected="false">Bookings <span class="count" id="cBook"></span></button>
-      <button type="button" role="tab" data-tab="private" aria-selected="false">Private <span class="count" id="cPriv"></span></button>
-      <button type="button" role="tab" data-tab="svc" aria-selected="false">B12 &amp; Travel</button>
-      <button type="button" role="tab" data-tab="recall" aria-selected="false">Possible opportunity <span class="count" id="cRecall"></span></button>
-      <button type="button" role="tab" data-tab="records" aria-selected="false">Records</button>
-      <button type="button" role="tab" data-tab="settings" aria-selected="false">Settings</button>
+      <button type="button" role="tab" data-tab="home" data-area="all" aria-selected="false">&#x1F3E0; Home</button>
+      <button type="button" role="tab" data-tab="desk" data-area="home" class="areago" aria-selected="false">COVID &amp; Flu</button>
+      <button type="button" role="tab" data-tab="due" data-area="home" class="areago" aria-selected="false">B12 &amp; Travel</button>
+      <button type="button" role="tab" data-tab="finder" data-area="home" class="areago" aria-selected="false">Patient finder</button>
+      <button type="button" role="tab" data-tab="desk" data-area="clinic" aria-selected="true">Register patient <span class="count" id="cDesk"></span></button>
+      <button type="button" role="tab" data-tab="todo" data-area="clinic" aria-selected="false">To enter onto RAVS <span class="count" id="cTodo"></span></button>
+      <button type="button" role="tab" data-tab="bookings" data-area="clinic" aria-selected="false">Bookings <span class="count" id="cBook"></span></button>
+      <button type="button" role="tab" data-tab="private" data-area="clinic" aria-selected="false">Private <span class="count" id="cPriv"></span></button>
+      <button type="button" role="tab" data-tab="recall" data-area="clinic" aria-selected="false">Possible opportunity <span class="count" id="cRecall"></span></button>
+      <button type="button" role="tab" data-tab="records" data-area="clinic" aria-selected="false">Records</button>
+      <button type="button" role="tab" data-tab="due" data-area="svc" aria-selected="false">Reminders</button>
+      <button type="button" role="tab" data-tab="svc" data-area="svc" aria-selected="false">Record a jab</button>
+      <button type="button" role="tab" data-tab="finder" data-area="finder" aria-selected="false">Patient finder</button>
+      <button type="button" role="tab" data-tab="settings" data-area="all" aria-selected="false">Settings</button>
     </nav>
     <div class="topright">
       <a class="ravsbtn" id="ravsBtn" href="https://www.ravs.england.nhs.uk/" target="_blank" rel="noopener" title="Open RAVS beside the app. Log in there first.">Open RAVS</a>
@@ -623,7 +659,11 @@ ol.steps { margin: 12px 0 0; padding-left: 22px; display: grid; gap: 8px; }
 <section class="tab" id="tab-home"><div id="homeBody"></div></section>
 
 <!-- B12 AND TRAVEL -->
+<section class="tab" id="tab-due"><div id="dueBody"></div></section>
 <section class="tab" id="tab-svc"><div id="svcBody"></div></section>
+
+<!-- PATIENT FINDER -->
+<section class="tab" id="tab-finder"><div id="finderBody"></div></section>
 
 <!-- FRONT DESK -->
 <section class="tab on" id="tab-desk">
