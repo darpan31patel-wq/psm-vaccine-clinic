@@ -102,10 +102,10 @@ The link stays the same.
 The app opens on **Home** with three big buttons. The header then shows only that dashboard's tabs (Home and Settings are always there).
 
 - **COVID & Flu**: the clinic as before (Register patient, To enter onto RAVS, Bookings, Private, Possible opportunity, Records).
-- **B12 & Travel**: **Reminders** lists everyone due their next dose (Overdue, Next 7 days, Next 4 weeks, Booked, Everyone) with Called, Text (copies a reminder message to paste into your texting app), Booked, Give now and Not coming. **Record a jab** saves name, date of birth, gender, NHS number, address, postcode, mobile, vaccine, dose, batch, who gave it and the next due date (B12 every 3 months by default; travel courses use the usual UK gaps, always check the PGD). These never go on RAVS: the app is their record.
+- **B12 & Travel** has two sections. **1 Register** saves the jab on the day: name, date of birth, gender, NHS number, address, postcode, mobile and email (a mobile or an email is required, for reminders), vaccine, dose, batch, who gave it and the next due date (B12 every 3 months by default; travel courses use the usual UK gaps, always check the PGD). **2 Follow-up** lists everyone due their next dose (Overdue, Next 7 days, Next 4 weeks, Booked, Everyone) with Text (copies a reminder message to paste into your texting app), Email (opens your email with the reminder ready, you press Send), Called, Booked, Give now and Not coming. These never go on RAVS: the app is their record.
 - **Patient finder**: one RAVS look-up per press (needs the RAVS Helper and RAVS open), then name, date of birth, NHS number, address, postcode, GP, RAVS vaccinations and everything in this app in one box, with Copy all details.
 
-B12 and travel need Code.gs from December 2026 or later (it adds the columns nextDue, dose, followUp, followUpAt, followUpBy, gender to the Records tab by itself). Until it is pasted in, Home shows "One-time update needed" and flu and COVID carry on as normal.
+B12 and travel need Code.gs from December 2026 or later (it adds the columns nextDue, dose, followUp, followUpAt, followUpBy, gender, email to the Records tab by itself). Until it is pasted in, Home shows "One-time update needed" and flu and COVID carry on as normal.
 
 ## Where the data is
 

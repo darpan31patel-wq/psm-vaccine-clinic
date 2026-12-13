@@ -558,6 +558,7 @@ ol.steps { margin: 12px 0 0; padding-left: 22px; display: grid; gap: 8px; }
 @media (prefers-color-scheme: dark) { :root { --b12: #f0a070; --b12-soft: #3a2414; --travel: #b9a3f0; --travel-soft: #2a2042; } }
 .vtag.b12 { background: var(--b12-soft); color: var(--b12); } .vtag.travel { background: var(--travel-soft); color: var(--travel); }
 .homegrid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.duegrid { grid-template-columns: minmax(0, 1fr) 290px; }
 .homeside { display: flex; flex-direction: column; gap: 18px; }
 .homeside h2 { font-size: 19px; margin: 0 0 6px; }
 .dueseg { margin: 10px 0 12px; } .dueseg b { margin-left: 4px; }
@@ -570,8 +571,10 @@ ol.steps { margin: 12px 0 0; padding-left: 22px; display: grid; gap: 8px; }
 .duerow b { display: block; font-weight: 700; }
 .duerow small { display: block; color: var(--muted); font-size: 13px; }
 .duerow .when { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
-.duerow .acts { display: grid; grid-template-columns: repeat(3, auto); gap: 6px; justify-content: end; }
-.duerow .more { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 14px; }
+.duerow .acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; max-width: 440px; }
+.duerow .more { flex-basis: 100%; display: flex; justify-content: flex-end; gap: 14px; }
+.duerow small.em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.duerow .who { min-width: 0; }
 .linkbtn { background: none; border: 0; padding: 2px 0; font: inherit; font-size: 13.5px; font-weight: 700; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .linkbtn[data-fu] { color: var(--muted); }
 .duerow .acts .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
@@ -588,8 +591,8 @@ ol.steps { margin: 12px 0 0; padding-left: 22px; display: grid; gap: 8px; }
 .course small { display: block; color: var(--muted); font-size: 12.5px; }
 .dots { display: flex; gap: 4px; } .dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--travel); } .dots i.d { background: var(--travel); }
 .svhits:empty { display: none; } .svhits { margin-top: 8px; max-height: 260px; overflow: auto; }
-@media (max-width: 1100px) { .stiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } .homegrid { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 640px) { .stiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .duerow { grid-template-columns: 6px minmax(0, 1fr); } .duerow > :not(.dbar) { grid-column: 2; } .duerow .acts { justify-content: start; } .duerow .more { justify-content: flex-start; } }
+@media (max-width: 1100px) { .stiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } .homegrid, .duegrid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .stiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .duerow { grid-template-columns: 6px minmax(0, 1fr); } .duerow > :not(.dbar) { grid-column: 2; } .duerow .acts { justify-content: flex-start; } .duerow .more { justify-content: flex-start; } }
 /* Home doors: one big button per dashboard */
 .doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .door { --c: var(--accent); --cs: var(--accent-soft); display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-height: 380px; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
@@ -631,7 +634,7 @@ nav.tabs .areago { font-weight: 800; }
     <nav class="tabs" role="tablist">
       <button type="button" role="tab" data-tab="home" data-area="all" aria-selected="false">&#x1F3E0; Home</button>
       <button type="button" role="tab" data-tab="desk" data-area="home" class="areago" aria-selected="false">COVID &amp; Flu</button>
-      <button type="button" role="tab" data-tab="due" data-area="home" class="areago" aria-selected="false">B12 &amp; Travel</button>
+      <button type="button" role="tab" data-tab="svc" data-area="home" class="areago" aria-selected="false">B12 &amp; Travel</button>
       <button type="button" role="tab" data-tab="finder" data-area="home" class="areago" aria-selected="false">Patient finder</button>
       <button type="button" role="tab" data-tab="desk" data-area="clinic" aria-selected="true">Register patient <span class="count" id="cDesk"></span></button>
       <button type="button" role="tab" data-tab="todo" data-area="clinic" aria-selected="false">To enter onto RAVS <span class="count" id="cTodo"></span></button>
@@ -639,8 +642,8 @@ nav.tabs .areago { font-weight: 800; }
       <button type="button" role="tab" data-tab="private" data-area="clinic" aria-selected="false">Private <span class="count" id="cPriv"></span></button>
       <button type="button" role="tab" data-tab="recall" data-area="clinic" aria-selected="false">Possible opportunity <span class="count" id="cRecall"></span></button>
       <button type="button" role="tab" data-tab="records" data-area="clinic" aria-selected="false">Records</button>
-      <button type="button" role="tab" data-tab="due" data-area="svc" aria-selected="false">Reminders</button>
-      <button type="button" role="tab" data-tab="svc" data-area="svc" aria-selected="false">Record a jab</button>
+      <button type="button" role="tab" data-tab="svc" data-area="svc" aria-selected="false">1 Register</button>
+      <button type="button" role="tab" data-tab="due" data-area="svc" aria-selected="false">2 Follow-up</button>
       <button type="button" role="tab" data-tab="finder" data-area="finder" aria-selected="false">Patient finder</button>
       <button type="button" role="tab" data-tab="settings" data-area="all" aria-selected="false">Settings</button>
     </nav>
