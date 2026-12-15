@@ -1,14 +1,18 @@
-// Runs inside the PSM Vaccine Clinic app page. Passes RAVS jobs to the helper and results back to the app.
+// Runs inside the PSM Vaccine Clinic app page (and the B12 & Travel site, for patient searches only). Passes RAVS jobs to the helper and results back to the app.
 (function () {
   if (window.__psmBridge) return;
   window.__psmBridge = true;
   // Only the clinic app the helper is linked to (checked by the helper from the tab's address) gets any patient details.
+  // The B12 & Travel site (marker psm-b12-travel) may only search RAVS for a patient's details.
   let trusted = false, refused = false, asking = false;
-  const isApp = () => trusted && !!document.getElementById('psm-clinic-app');
+  const kind = () => document.getElementById('psm-clinic-app') ? 'clinic' : document.getElementById('psm-b12-travel') ? 'b12' : '';
+  const isApp = () => trusted && !!kind();
+  const isClinic = () => isApp() && kind() === 'clinic';
+  const B12_ALLOWED = ['app-hello', 'app-lookup', 'app-lookup-cancel', 'app-lookup-ack', 'app-show-ravs', 'app-ravs-status'];
   function checkApp() {
-    if (trusted || refused || asking || !document.getElementById('psm-clinic-app')) return;
+    if (trusted || refused || asking || !kind()) return;
     asking = true;
-    chrome.runtime.sendMessage({ type: 'check-app' }, res => {
+    chrome.runtime.sendMessage({ type: 'check-app', app: kind() }, res => {
       asking = false;
       if (chrome.runtime.lastError || !res) return;
       if (res.ok) { trusted = true; announce(); sendDone(); sendLookups(); sendVaccinators(); seen(); }
@@ -24,14 +28,14 @@
     });
   }
   function sendDone() {
-    if (!isApp()) return;
+    if (!isClinic()) return;
     chrome.storage.local.get({ done: [] }, ({ done }) => {
       if (done.length) window.postMessage({ psm: 'ext-done', results: done }, '*');
     });
   }
 
   function sendVaccinators() {
-    if (!isApp()) return;
+    if (!isClinic()) return;
     chrome.storage.local.get({ ravsVaccinators: null }, ({ ravsVaccinators }) => {
       if (ravsVaccinators) window.postMessage({ psm: 'ext-vaccinators', names: ravsVaccinators.names, emails: ravsVaccinators.emails || {}, at: ravsVaccinators.at }, '*');
     });
@@ -49,6 +53,7 @@
   window.addEventListener('message', onMessage);
   setInterval(() => { window.addEventListener('message', onMessage); checkApp(); }, 500);
   function handle(d) {
+    if (!isClinic() && !B12_ALLOWED.includes(d.psm)) return;
     if (d.psm === 'app-hello') { announce(); sendDone(); sendLookups(); sendVaccinators(); }
     // A patient search: goes ahead of waiting vaccinations, but never interrupts one already being filled.
     if (d.psm === 'app-lookup' && d.job && d.job.id) {
@@ -104,9 +109,9 @@
   }
   chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.done) sendDone(); if (area === 'local' && ch.lookups) sendLookups(); if (area === 'local' && ch.ravsVaccinators) sendVaccinators();
     const es = area === 'local' && ch.exportStatus && ch.exportStatus.newValue;
-    if (es && isApp()) window.postMessage({ psm: 'ext-export-status', id: es.id, text: es.text }, '*');
+    if (es && isClinic()) window.postMessage({ psm: 'ext-export-status', id: es.id, text: es.text }, '*');
     const er = area === 'local' && ch.exportResult && ch.exportResult.newValue;
-    if (er && isApp()) window.postMessage(Object.assign({ psm: 'ext-export' }, er), '*');
+    if (er && isClinic()) window.postMessage(Object.assign({ psm: 'ext-export' }, er), '*');
     const ls = area === 'local' && ch.lookupStatus && ch.lookupStatus.newValue;
     if (ls && isApp()) window.postMessage({ psm: 'ext-lookup-status', id: ls.id, text: ls.text }, '*');
   });

@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PSM B12 &amp; Travel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* PSM B12 & Travel. Brand: PSM teal, Outfit headings, Poppins body. Two sections: 1 Register, 2 Follow-up. */
+:root {
+  --teal-50:#EEF7F6; --teal-100:#D8EEEC; --teal-300:#8CC8C4; --teal-500:#3E8984; --teal-600:#357D78; --teal-700:#2E6F6B; --teal-900:#123E3B;
+  --ink:#18302E; --soft:#4F6462; --ground:#F3F7F6; --surface:#fff; --line:#DCE7E5;
+  --ok-fg:#135A39; --ok-bg:#DFF3E7; --warn-fg:#7A4800; --warn-bg:#FFF3DC; --bad-fg:#9A1C14; --bad-bg:#FDE6E3; --info-fg:#4B2F8C; --info-bg:#EFE9FA; --neu-fg:#3F4D4B; --neu-bg:#EDF1F0;
+  --b12:#A8501A; --b12-bg:#FBEADF; --travel:#4B2F8C; --travel-bg:#EFE9FA;
+  --display:'Outfit',system-ui,sans-serif; --body:'Poppins',system-ui,sans-serif;
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; font: 17px/1.5 var(--body); color: var(--ink); background: var(--ground); }
+h1, h2, h3 { font-family: var(--display); color: var(--teal-900); margin: 0; line-height: 1.15; }
+button, input, select { font: inherit; color: inherit; }
+.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px 22px; flex-wrap: wrap; padding: 10px 24px; background: linear-gradient(100deg, var(--teal-900), var(--teal-600) 70%, var(--teal-500)); color: #fff; }
+.top img { height: 48px; background: #fff; border-radius: 12px; padding: 4px 8px; }
+.top h1 { color: #fff; font-size: 24px; } .top .sub { font-size: 13.5px; opacity: .9; }
+@media (max-width: 1360px) { .top .sub { display: none; } }
+.tabs { display: flex; gap: 8px; }
+.tabs button { border: 2px solid rgba(255,255,255,.45); background: transparent; color: #fff; border-radius: 999px; padding: 8px 20px; font-weight: 600; cursor: pointer; min-height: 46px; }
+.tabs button[aria-selected="true"] { background: #fff; color: var(--teal-900); border-color: #fff; }
+.tabs .n { display: inline-block; min-width: 24px; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--bad-bg); color: var(--bad-fg); font-size: 13px; }
+.topright { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.me { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,.14); border: 2px solid rgba(255,255,255,.4); border-radius: 999px; padding: 4px 6px 4px 14px; font-size: 14px; font-weight: 600; }
+.me select { border: 0; border-radius: 999px; padding: 6px 10px; background: #fff; color: var(--ink); font-weight: 600; max-width: 180px; }
+.me.noname { background: var(--bad-bg); color: var(--bad-fg); border-color: var(--bad-bg); }
+.me.flash { animation: flash .5s 3; } @keyframes flash { 50% { transform: scale(1.06); } }
+.live { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; }
+.live i { width: 10px; height: 10px; border-radius: 50%; background: #5BE08F; } .live.bad i { background: #FF8A7A; }
+.iconbtn { border: 2px solid rgba(255,255,255,.4); background: transparent; color: #fff; border-radius: 999px; min-height: 42px; padding: 0 14px; cursor: pointer; font-weight: 600; }
+main { max-width: 1440px; margin: 0 auto; padding: 20px 24px 40px; }
+.sect { display: none; } .sect.on { display: block; }
+.pagehead { display: flex; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; margin-bottom: 14px; }
+.pagehead h2 { font-size: 26px; } .pagehead p { margin: 0; color: var(--soft); font-size: 15px; } .pagehead .sp { flex: 1; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.card { background: var(--surface); border: 2px solid var(--line); border-radius: 20px; padding: 20px 22px; }
+.card h3 { font-size: 20px; display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.num { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--teal-600); color: #fff; font-size: 16px; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+.f { display: flex; flex-direction: column; gap: 4px; } .f.full { grid-column: 1 / -1; }
+.f label { font-size: 14.5px; font-weight: 500; } .f label em { font-style: normal; color: var(--soft); font-weight: 400; }
+.f input, .f select { min-height: 48px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 12px; background: #fff; font-size: 16px; }
+.f input:focus, .f select:focus { outline: 3px solid var(--teal-300); border-color: var(--teal-600); }
+.f .hint { font-size: 13.5px; color: var(--soft); }
+.need { grid-column: 1 / -1; font-size: 14px; color: var(--teal-700); background: var(--teal-50); border-radius: 10px; padding: 8px 12px; }
+.kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.kind { min-height: 64px; border: 2px solid var(--line); border-radius: 16px; background: #fff; cursor: pointer; font-weight: 700; font-size: 18px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.kind[aria-pressed="true"].b12 { background: var(--b12-bg); border-color: var(--b12); color: var(--b12); }
+.kind[aria-pressed="true"].travel { background: var(--travel-bg); border-color: var(--travel); color: var(--travel); }
+.btn { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 2px solid var(--teal-600); background: #fff; color: var(--teal-700); font-weight: 600; font-size: 15px; cursor: pointer; white-space: nowrap; }
+.btn:hover { background: var(--teal-50); } .btn.p { background: var(--teal-600); color: #fff; } .btn.p:hover { background: var(--teal-700); }
+.btn.big { width: 100%; min-height: 56px; font-size: 18px; margin-top: 16px; } .btn[disabled] { opacity: .5; cursor: not-allowed; }
+.btn.on { background: var(--teal-100); border-color: var(--teal-700); }
+.link { border: 0; background: none; padding: 2px 0; color: var(--teal-700); font-weight: 600; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.link.mute { color: var(--soft); }
+.hits { margin-top: 8px; border: 2px solid var(--line); border-radius: 12px; max-height: 220px; overflow: auto; } .hits:empty { display: none; }
+.hit { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); } .hit:last-child { border: 0; }
+.hit div { flex: 1; } .hit small { display: block; color: var(--soft); font-size: 13px; }
+.had { grid-column: 1 / -1; background: var(--info-bg); color: var(--info-fg); border-radius: 10px; padding: 8px 12px; font-size: 14.5px; }
+.tag { display: inline-block; font-size: 13px; font-weight: 600; border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+.t-ok { color: var(--ok-fg); background: var(--ok-bg); } .t-warn { color: var(--warn-fg); background: var(--warn-bg); } .t-bad { color: var(--bad-fg); background: var(--bad-bg); } .t-info { color: var(--info-fg); background: var(--info-bg); } .t-neu { color: var(--neu-fg); background: var(--neu-bg); }
+.t-b12 { color: var(--b12); background: var(--b12-bg); } .t-travel { color: var(--travel); background: var(--travel-bg); }
+.list { border: 2px solid var(--line); border-radius: 16px; overflow: auto; background: #fff; }
+.row { display: grid; grid-template-columns: 6px minmax(150px, 1.1fr) minmax(170px, 1.3fr) minmax(120px, auto) auto; gap: 6px 14px; align-items: center; padding: 10px 14px 10px 0; border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; } .row:nth-child(even) { background: #FAFCFC; }
+.row .bar { align-self: stretch; min-height: 44px; border-radius: 0 4px 4px 0; background: var(--b12); } .row.travel .bar { background: var(--travel); }
+.row b { display: block; font-weight: 600; } .row small { display: block; color: var(--soft); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .when { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; max-width: 460px; }
+.acts .more { flex-basis: 100%; display: flex; justify-content: flex-end; gap: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.chip { min-height: 42px; border: 2px solid var(--line); background: #fff; border-radius: 999px; padding: 0 16px; font-weight: 600; font-size: 15px; cursor: pointer; }
+.chip b { margin-left: 4px; } .chip[aria-pressed="true"] { background: var(--teal-600); border-color: var(--teal-600); color: #fff; }
+.fugrid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
+.side { display: flex; flex-direction: column; gap: 18px; }
+.minis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.minis div { background: var(--teal-50); border-radius: 12px; padding: 8px 12px; } .minis b { display: block; font: 800 26px var(--display); color: var(--teal-900); } .minis span { font-size: 13px; color: var(--soft); }
+.course { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 15px; } .course:last-child { border: 0; }
+.course small { display: block; color: var(--soft); font-size: 13px; }
+.dots { display: flex; gap: 4px; } .dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--travel); } .dots i.d { background: var(--travel); }
+.empty { padding: 30px; text-align: center; color: var(--soft); }
+.search { min-height: 44px; padding: 6px 14px; border: 2px solid var(--line); border-radius: 999px; width: 260px; font-size: 15px; }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--teal-900); color: #fff; padding: 12px 20px; border-radius: 14px; font-weight: 600; z-index: 20; max-width: 90vw; }
+.scrim { position: fixed; inset: 0; background: rgba(18, 62, 59, .45); display: grid; place-items: center; z-index: 15; padding: 16px; }
+.modal { background: #fff; border-radius: 20px; padding: 22px; width: min(560px, 100%); max-height: 90vh; overflow: auto; }
+.modal h3 { margin-bottom: 12px; font-size: 22px; } .modal .acts { justify-content: flex-start; margin-top: 16px; max-width: none; }
+.banner { background: var(--warn-bg); color: var(--warn-fg); padding: 8px 24px; font-size: 14px; font-weight: 600; }
+.banner.bad { background: var(--bad-bg); color: var(--bad-fg); }
+.ravsrow { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border: 2px dashed #9DBFE6; border-radius: 14px; background: #F2F7FD; }
+.ravsrow .hint { flex: 1; min-width: 200px; font-size: 13.5px; color: var(--soft); } .ravsrow .hint.bad { color: var(--bad-fg); } .ravsrow .hint.ok { color: var(--ok-fg); }
+.btn.ravs { border-color: #005EB8; color: #005EB8; } .btn.ravs:hover { background: #E6F0FA; }
+.helper { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; opacity: .95; } .helper i { width: 9px; height: 9px; border-radius: 50%; background: #FFD27A; } .helper.ok i { background: #5BE08F; }
+.today h3 small { font: 400 14px var(--body); color: var(--soft); }
+@media (max-width: 1050px) { .grid2, .fugrid { grid-template-columns: minmax(0, 1fr); } .search { width: 100%; } }
+@media (max-width: 640px) {
+  .top { padding: 10px 14px; } .top .sub { display: none; } .topright { margin-left: 0; width: 100%; } main { padding: 14px; }
+  .fields { grid-template-columns: minmax(0, 1fr); }
+  .row { grid-template-columns: 6px minmax(0, 1fr); } .row > :not(.bar) { grid-column: 2; } .acts, .acts .more { justify-content: flex-start; }
+}
+</style>
+</head>
+<body>
+<div id="psm-b12-travel" hidden></div>
+<div class="banner" id="demoBanner" hidden>Demo with made up patients. Changes stay in this browser only.</div>
+<div class="banner bad" id="errBanner" hidden></div>
+<header class="top">
+  <img src="https://raw.githubusercontent.com/darpan31patel-wq/psm-vaccine-clinic/main/app/psm-logo.png" alt="PSM Pharmacy">
+  <div><h1>B12 &amp; Travel</h1><div class="sub">Register jabs, then remind patients when they are due</div></div>
+  <nav class="tabs" role="tablist">
+    <button type="button" role="tab" data-go="reg" aria-selected="true">1 Register</button>
+    <button type="button" role="tab" data-go="fu" aria-selected="false">2 Follow-up<span class="n" id="fuCount" hidden></span></button>
+  </nav>
+  <div class="topright">
+    <label class="me" id="meBox">Your name <select id="meSel" aria-label="Your name"></select></label>
+    <span class="helper" id="helper" title="The PSM RAVS Helper Chrome add-on, used to look patients up on RAVS"><i></i><span id="helperText">RAVS Helper…</span></span>
+    <span class="live" id="live"><i></i><span id="liveText">Live</span></span>
+    <button type="button" class="iconbtn" data-settings>⚙️ Settings</button>
+  </div>
+</header>
+<main>
+  <!-- 1 REGISTER -->
+  <section class="sect on" id="s-reg">
+    <div class="pagehead"><h2>Register a jab</h2><p>On the day it is given. A mobile or an email is needed for the reminder.</p></div>
+    <form class="grid2" id="regForm" autocomplete="off">
+      <div class="card">
+        <h3><span class="num">1</span>Patient <span style="flex:1"></span><button type="button" class="link mute" data-clear>Clear</button></h3>
+        <div class="f full"><label for="q">Seen before? Find them</label><input id="q" placeholder="Name, NHS number or date of birth"></div>
+        <div class="hits" id="hits"></div>
+        <div class="fields" style="margin-top:12px">
+          <div class="f"><label for="given">First name</label><input id="given"></div>
+          <div class="f"><label for="surname">Last name</label><input id="surname"></div>
+          <div class="f"><label for="dob">Date of birth</label><input id="dob" inputmode="numeric" placeholder="dd/mm/yyyy"></div>
+          <div class="f"><label for="gender">Gender</label><select id="gender"><option value=""></option><option>Female</option><option>Male</option><option>Other</option><option>Not known</option></select></div>
+          <div class="f"><label for="phone">Mobile</label><input id="phone" inputmode="tel"></div>
+          <div class="f"><label for="email">Email</label><input id="email" type="email" inputmode="email"></div>
+          <p class="need">📱 A mobile or an email is needed, so we can remind them when the next dose is due.</p>
+          <div class="f"><label for="nhs">NHS number <em>(optional)</em></label><input id="nhs" inputmode="numeric"></div>
+          <div class="f"><label for="postcode">Postcode</label><input id="postcode"></div>
+          <div class="f full"><label for="address">Address</label><input id="address"></div>
+          <div class="ravsrow"><button type="button" class="btn ravs" id="ravsBtn">🔎 Find on RAVS</button><span id="ravsMsg" class="hint">Fills in name, date of birth, NHS number and address. Needs NHS number, or first name, last name and date of birth.</span></div>
+          <div id="had" class="had" hidden></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3><span class="num">2</span>Jab</h3>
+        <div class="kinds"><button type="button" class="kind b12" data-kind="b12">🔋 B12 injection</button><button type="button" class="kind travel" data-kind="travel">✈️ Travel vaccine</button></div>
+        <div class="fields">
+          <div class="f full" id="travelBox"><label for="travel">Travel vaccine</label><select id="travel"></select></div>
+          <div class="f"><label for="dose">Dose</label><select id="dose"></select></div>
+          <div class="f"><label for="date">Date given</label><input id="date" type="date"></div>
+          <div class="f"><label for="givenBy">Given by</label><select id="givenBy"></select></div>
+          <div class="f"><label for="batch">Batch</label><input id="batch"></div>
+          <div class="f"><label for="product">Product</label><input id="product"></div>
+          <div class="f"><label for="site">Site</label><select id="site"><option>Left upper arm</option><option>Right upper arm</option><option>Left thigh</option><option>Right thigh</option><option>Other</option></select></div>
+          <div class="f"><label for="paidBy">Paid by</label><select id="paidBy"><option>Private</option><option>NHS prescription</option></select></div>
+          <div class="f"><label for="nextDue">Next dose due</label><input id="nextDue" type="date"><span class="hint" id="nextHint"></span></div>
+          <div class="f full"><label for="note">Note <em>(optional)</em></label><input id="note" placeholder="e.g. flying 3 January"></div>
+        </div>
+        <button class="btn p big" type="submit" id="saveBtn">Save jab</button>
+      </div>
+    </form>
+    <div class="card today" style="margin-top:18px"><h3>Registered today <small id="todayCount"></small></h3><div class="list" id="todayList"></div></div>
+  </section>
+
+  <!-- 2 FOLLOW-UP -->
+  <section class="sect" id="s-fu">
+    <div class="pagehead"><h2>Follow-up</h2><p>Who is due their next dose. Text, email or call them, then tick them off.</p><span class="sp"></span>
+      <input class="search" id="fuSearch" placeholder="Search name or phone" aria-label="Search follow-up list"><button type="button" class="btn" data-download>⬇ Download list</button></div>
+    <div class="fugrid">
+      <div><div class="chips" id="chips"></div><div class="list" id="fuList" style="max-height:640px"></div></div>
+      <div class="side">
+        <div class="card"><h3>📊 At a glance</h3><div class="minis" id="glance"></div></div>
+        <div class="card"><h3>✈️ Travel courses</h3><div id="courses"></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="toast" hidden></div>
+<div id="modal"></div>
+<script>
+{
+/* ===== constants ===== */
+// Usual UK gaps between doses [number, d|w|m|y]. Staff can change any next due date. Always check the PGD.
+const TRAVEL = [
+  { name: 'Hepatitis A', gaps: [[6, 'm']] },
+  { name: 'Hepatitis B', gaps: [[1, 'm'], [5, 'm']] },
+  { name: 'Hepatitis A and B', gaps: [[1, 'm'], [5, 'm']] },
+  { name: 'Typhoid', gaps: [], booster: [3, 'y'] },
+  { name: 'Rabies', gaps: [[7, 'd'], [14, 'd']] },
+  { name: 'Japanese encephalitis', gaps: [[28, 'd']] },
+  { name: 'Tick-borne encephalitis', gaps: [[1, 'm'], [5, 'm']], booster: [3, 'y'] },
+  { name: 'Cholera (oral)', gaps: [[1, 'w']] },
+  { name: 'Meningitis ACWY', gaps: [] },
+  { name: 'Yellow fever', gaps: [] },
+  { name: 'Diphtheria, tetanus and polio', gaps: [], booster: [10, 'y'] },
+  { name: 'Chickenpox', gaps: [[4, 'w']] },
+  { name: 'Other travel vaccine', gaps: [] },
+];
+const B12 = 'B12 injection';
+const FU = { called: 'Called', texted: 'Texted', emailed: 'Emailed', booked: 'Booked', stopped: 'Not coming' };
+const DEFAULTS = { b12Months: 3, staff: [], b12Product: 'Hydroxocobalamin 1mg/1ml injection' };
+const PHONE = '0208 399 3165';
+
+/* ===== helpers ===== */
+const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const isoDate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const today = () => isoDate(new Date());
+const nowTime = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const at = iso => new Date(iso + 'T12:00:00');
+const daysFrom = (a, b) => Math.round((at(b) - at(a)) / 86400000);
+const ukDate = iso => iso ? iso.split('-').reverse().join('/') : '';
+const short = iso => iso ? at(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + (iso.slice(0, 4) !== today().slice(0, 4) ? ' ' + iso.slice(0, 4) : '') : '';
+const dayName = iso => at(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const longDay = iso => at(iso).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+const cleanNhs = s => String(s || '').replace(/\D/g, '');
+const fmtNhs = s => { s = cleanNhs(s); return s.length === 10 ? `${s.slice(0, 3)} ${s.slice(3, 6)} ${s.slice(6)}` : s; };
+const fmtPc = s => { s = String(s || '').toUpperCase().replace(/\s+/g, ''); return s.length > 3 ? s.slice(0, -3) + ' ' + s.slice(-3) : s; };
+const fullName = r => `${String(r.surname || '').toUpperCase()}${r.given ? ', ' + r.given : ''}`;
+function parseDob(s) {
+  s = String(s || '').trim();
+  const m = s.match(/^(\d{1,2})[\/.\-\s](\d{1,2})[\/.\-\s](\d{2,4})$/) || s.match(/^(\d{2})(\d{2})(\d{4})$/);
+  if (!m) return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
+  let y = +m[3]; if (y < 100) y += y > (new Date().getFullYear() % 100) ? 1900 : 2000;
+  const d = new Date(y, +m[2] - 1, +m[1]);
+  return d.getMonth() === +m[2] - 1 && d <= new Date() ? isoDate(d) : '';
+}
+function addGap(iso, gap) {
+  if (!iso || !gap) return '';
+  const d = at(iso), [n, u] = gap;
+  if (u === 'd') d.setDate(d.getDate() + n); else if (u === 'w') d.setDate(d.getDate() + 7 * n);
+  else if (u === 'm') { const day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); }
+  else if (u === 'y') d.setFullYear(d.getFullYear() + n);
+  return isoDate(d);
+}
+const isTravel = r => String(r.vaccine || '').startsWith('Travel: ');
+const vName = v => String(v || '').replace(/^Travel: /, '');
+const course = v => TRAVEL.find(t => 'Travel: ' + t.name === v);
+const doses = v => (course(v)?.gaps.length || 0) + 1;
+const personKey = r => cleanNhs(r.nhs) || `${r.surname}|${r.given}|${r.dob}`.toLowerCase().replace(/\s+/g, ' ').trim();
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, Math.max(2600, msg.length * 60)); }
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) {
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e2) {} ta.remove(); return ok;
+  }
+}
+
+/* ===== backend: Google (Code.gs) or a demo kept in this browser ===== */
+const hasGas = typeof google !== 'undefined' && google.script && google.script.run;
+const gas = (fn, ...a) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a));
+const Demo = (() => {
+  const KEY = 'psmB12Demo.v1';
+  let db = store.get(KEY, null);
+  if (!db) {
+    const day = n => isoDate(new Date(Date.now() + n * 86400000));
+    const people = [
+      ['Testwell', 'Margaret', '1946-03-12', 'Female', '07700 900123', 'margaret@example.com', B12, '5', -99, -9, ''],
+      ['Mockley', 'Raj', '1961-08-02', 'Male', '07700 900456', '', B12, '2', -96, -6, 'called'],
+      ['Samplin', 'Chloe', '1994-05-21', 'Female', '07700 900789', '', 'Travel: Hepatitis B', '1 of 3', -31, -1, ''],
+      ['Dummett', 'Tom', '1988-01-30', 'Male', '', 'tom@example.com', 'Travel: Rabies', '1 of 3', -6, 1, ''],
+      ['Fakeham', 'Ann', '1952-12-09', 'Female', '07700 900654', '', B12, '8', -88, 4, ''],
+      ['Notley', 'Priya', '1979-09-14', 'Female', '07700 900987', 'priya@example.com', 'Travel: Hepatitis A', '1 of 2', -178, 5, 'booked'],
+      ['Examply', 'Leo', '1999-04-04', 'Male', '07700 900246', '', 'Travel: Typhoid', '1 of 1', -2, 1093, ''],
+      ['Trialby', 'Rosa', '1970-06-18', 'Female', '07700 900135', '', B12, '3', -70, 22, ''],
+      ['Pretendo', 'Hugo', '1983-11-11', 'Male', '07700 900864', 'hugo@example.com', 'Travel: Japanese encephalitis', '1 of 2', -20, 8, ''],
+      ['Madeson', 'Gail', '1958-02-27', 'Female', '07700 900531', '', B12, '1', 0, 91, ''],
+    ];
+    db = { version: 1, settings: Object.assign({}, DEFAULTS, { staff: ['A. Pharmacist', 'B. Technician'] }), rows: people.map(([surname, given, dob, gender, phone, email, vaccine, dose, g, due, fu], i) => ({
+      id: 'demo' + i, date: day(g), time: '11:00', surname: surname.toUpperCase(), given, dob, gender, nhs: '', address: `${10 + i} Example Road, Tolworth`, postcode: 'KT6 7BB', phone, email,
+      vaccine, product: vaccine === B12 ? DEFAULTS.b12Product : vName(vaccine) + ' vaccine', batch: 'DEMO' + (100 + i), dose, site: 'Left upper arm', paidBy: 'Private', givenBy: 'A. Pharmacist',
+      nextDue: day(due), note: '', followUp: fu, followUpAt: fu ? day(-1) + ' 15:10' : '', followUpBy: fu ? 'B. Technician' : '', enteredBy: 'B. Technician', status: 'ok', updatedAt: '' })) };
+    store.set(KEY, db);
+  }
+  const save = () => { db.version++; store.set(KEY, db); };
+  return {
+    async board(v) { return v === db.version ? { unchanged: true, version: v } : { version: db.version, rows: db.rows.filter(r => r.status !== 'deleted').map(r => Object.assign({}, r)), settings: db.settings }; },
+    async add(row) { if (!db.rows.some(r => r.id === row.id)) db.rows.push(Object.assign({}, row, { status: 'ok' })); save(); return { ok: true }; },
+    async update(id, patch) { const r = db.rows.find(x => x.id === id); if (r) Object.assign(r, patch); save(); return { ok: true }; },
+    async saveSettings(s) { db.settings = s; save(); return { ok: true }; },
+  };
+})();
+const API = hasGas ? {
+  board: v => gas('apiBoard', v), add: r => gas('apiAdd', r, me), update: (id, p) => gas('apiUpdate', id, p, me), saveSettings: s => gas('apiSaveSettings', s, me),
+} : Demo;
+
+/* ===== state ===== */
+let ROWS = [], S = Object.assign({}, DEFAULTS), VERSION = -1, kind = 'b12', view = 'overdue', fuQuery = '', loaded = false;
+let me = store.get('psmB12.meDay', '') === today() ? store.get('psmB12.me', '') : '';
+
+async function refresh(force) {
+  try {
+    const b = await API.board(force ? -1 : VERSION);
+    $('#live').classList.remove('bad'); $('#liveText').textContent = 'Live'; $('#errBanner').hidden = true;
+    if (b.unchanged) return;
+    VERSION = b.version; ROWS = b.rows || []; S = Object.assign({}, DEFAULTS, b.settings || {}); loaded = true;
+    renderAll();
+  } catch (e) {
+    $('#live').classList.add('bad'); $('#liveText').textContent = 'Not connected';
+    const bn = $('#errBanner'); bn.textContent = `Can't reach Google (${String(e && (e.message || e)).slice(0, 120)}). Check the internet, then reload the page.`; bn.hidden = false;
+  }
+}
+
+/* ===== courses and follow-up ===== */
+function courses() {
+  const m = new Map();
+  ROWS.forEach(r => { const k = personKey(r) + '|' + r.vaccine; if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+  return [...m.values()].map(list => { list.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)); return { rows: list, last: list[list.length - 1] }; });
+}
+function nextLabel(r) {
+  if (!isTravel(r)) return `B12 injection, dose ${(parseInt(r.dose, 10) || 0) + 1}`;
+  const m = String(r.dose || '').match(/^(\d+) of (\d+)$/);
+  return m && +m[1] < +m[2] ? `${vName(r.vaccine)}, dose ${+m[1] + 1} of ${m[2]}` : `${vName(r.vaccine)} booster`;
+}
+function dueItems() {
+  const t = today();
+  return courses().filter(c => c.last.nextDue && c.last.followUp !== 'stopped').map(c => ({ r: c.last, days: daysFrom(t, c.last.nextDue) })).sort((a, b) => a.r.nextDue.localeCompare(b.r.nextDue));
+}
+const VIEWS = [
+  ['overdue', 'Overdue', x => x.days < 0 && x.r.followUp !== 'booked'],
+  ['week', 'Next 7 days', x => x.days >= 0 && x.days <= 7 && x.r.followUp !== 'booked'],
+  ['month', 'Next 4 weeks', x => x.days > 7 && x.days <= 28 && x.r.followUp !== 'booked'],
+  ['booked', 'Booked', x => x.r.followUp === 'booked'],
+  ['all', 'Everyone', () => true],
+];
+function reminder(r) {
+  const when = r.nextDue < today() ? 'now due' : `due on ${longDay(r.nextDue)}`;
+  const what = isTravel(r) ? nextLabel(r).replace(/, dose (\d+) of (\d+)$/, ' (dose $1 of $2)') : 'next B12 injection';
+  return `Hello ${r.given}, this is PSM Pharmacy. Your ${what} is ${when}. Please pop in or call us on ${PHONE} to book. Thank you.`;
+}
+
+/* ===== render ===== */
+function renderAll() { renderMe(); renderStaff(); renderToday(); renderFu(); syncForm(); }
+function renderMe() {
+  const names = S.staff || [];
+  if (loaded && me && !names.includes(me)) me = '';
+  $('#meSel').innerHTML = `<option value="">${names.length ? 'Choose…' : 'Add names in Settings'}</option>` + names.map(n => `<option ${n === me ? 'selected' : ''}>${esc(n)}</option>`).join('');
+  $('#meBox').classList.toggle('noname', !me);
+}
+function renderStaff() {
+  const sel = $('#givenBy'), cur = sel.value;
+  sel.innerHTML = '<option value="">Choose…</option>' + (S.staff || []).map(n => `<option ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join('');
+}
+function tagFor(x) {
+  if (x.days < 0) return `<span class="tag t-bad">${-x.days} ${x.days === -1 ? 'day' : 'days'} overdue</span>`;
+  if (x.days === 0) return '<span class="tag t-warn">Due today</span>';
+  return `<span class="tag ${x.days <= 7 ? 't-warn' : 't-neu'}">Due ${esc(x.days <= 7 ? dayName(x.r.nextDue) : short(x.r.nextDue))}</span>`;
+}
+function fuRow(x) {
+  const r = x.r, fu = r.followUp, b = (k, label, cls = '') => `<button type="button" class="btn ${cls} ${fu === k ? 'on' : ''}" data-fu="${k}" data-id="${esc(r.id)}">${label}</button>`;
+  return `<div class="row ${isTravel(r) ? 'travel' : ''}"><span class="bar"></span>
+    <div><b>${esc(fullName(r))}</b>${r.phone ? `<small>${esc(r.phone)}</small>` : ''}${r.email ? `<small>${esc(r.email)}</small>` : ''}</div>
+    <div><b>${esc(nextLabel(r))}</b><small>Last dose ${esc(short(r.date))}${isTravel(r) ? ` (${esc(r.dose)})` : ''} · ${esc(r.givenBy || '')}</small></div>
+    <div class="when">${tagFor(x)}${fu ? `<small>${esc(FU[fu] || fu)} ${esc(short((r.followUpAt || '').slice(0, 10)))}${r.followUpBy ? ' · ' + esc(r.followUpBy) : ''}</small>` : ''}</div>
+    <div class="acts">${r.phone ? b('texted', '💬 Text') : ''}${r.email ? b('emailed', '✉️ Email') : ''}${b('called', '📞 Called')}${fu === 'booked' ? b('', '↩ Undo booked') : b('booked', '✓ Booked', 'p')}
+      <span class="more"><button type="button" class="link" data-give="${esc(r.id)}">Give next dose</button><button type="button" class="link" data-edit="${esc(r.id)}">Edit</button><button type="button" class="link mute" data-fu="stopped" data-id="${esc(r.id)}">Not coming</button></span></div></div>`;
+}
+function renderFu() {
+  const items = dueItems(), q = fuQuery.toLowerCase();
+  const pick = VIEWS.find(v => v[0] === view) || VIEWS[0];
+  const n = items.filter(VIEWS[0][2]).length + items.filter(VIEWS[1][2]).length;
+  $('#fuCount').textContent = n; $('#fuCount').hidden = !n;
+  $('#chips').innerHTML = VIEWS.map(([k, label, f]) => `<button type="button" class="chip" data-view="${k}" aria-pressed="${k === view}">${label}<b>${items.filter(f).length}</b></button>`).join('');
+  const list = items.filter(pick[2]).filter(x => !q || `${x.r.given} ${x.r.surname} ${x.r.phone} ${x.r.email}`.toLowerCase().includes(q));
+  const empty = !loaded ? 'Loading…' : q ? 'Nobody matches that search.' : { overdue: 'Nobody is overdue. 🎉', week: 'Nobody is due in the next 7 days.', month: 'Nobody is due in the next 4 weeks.', booked: 'Nobody booked in yet.', all: 'Nobody yet. Register a jab and they show here.' }[view];
+  $('#fuList').innerHTML = list.length ? list.map(fuRow).join('') : `<div class="empty">${empty}</div>`;
+  const people = f => new Set(ROWS.filter(f).map(personKey)).size;
+  $('#glance').innerHTML = [[people(r => !isTravel(r)), 'B12 patients'], [people(isTravel), 'Travel patients'], [ROWS.filter(r => r.date === today()).length, 'Given today'], [items.filter(x => x.r.followUp === 'booked').length, 'Booked in']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
+  const open = courses().filter(c => isTravel(c.last) && c.last.followUp !== 'stopped' && /^(\d+) of (\d+)$/.test(c.last.dose) && +c.last.dose.split(' of ')[0] < +c.last.dose.split(' of ')[1]);
+  $('#courses').innerHTML = open.length ? open.map(c => { const [k, m] = c.last.dose.split(' of ').map(Number); return `<div class="course"><span>${esc(fullName(c.last))}<small>${esc(vName(c.last.vaccine))}</small></span><span class="dots" title="${k} of ${m} doses">${Array.from({ length: m }, (_, i) => `<i class="${i < k ? 'd' : ''}"></i>`).join('')}</span></div>`; }).join('') : '<p style="margin:0;color:var(--soft);font-size:15px">No courses part way through.</p>';
+}
+function renderToday() {
+  const list = ROWS.filter(r => r.date === today()).sort((a, b) => b.time.localeCompare(a.time));
+  $('#todayCount').textContent = list.length ? `${list.length} so far` : '';
+  $('#todayList').innerHTML = list.length ? list.map(r => `<div class="row ${isTravel(r) ? 'travel' : ''}"><span class="bar"></span>
+    <div><b>${esc(fullName(r))}</b><small>${esc(ukDate(r.dob))}${r.phone ? ' · ' + esc(r.phone) : ''}${r.email ? ' · ' + esc(r.email) : ''}</small></div>
+    <div><b><span class="tag ${isTravel(r) ? 't-travel' : 't-b12'}">${esc(isTravel(r) ? vName(r.vaccine) : 'B12')}</span> ${esc(isTravel(r) ? r.dose : 'dose ' + r.dose)}</b><small>${esc(r.time)} · batch ${esc(r.batch)} · ${esc(r.givenBy)}</small></div>
+    <div class="when">${r.nextDue ? `<span class="tag t-neu">Next ${esc(short(r.nextDue))}</span>` : '<span class="tag t-ok">Course done</span>'}</div>
+    <div class="acts"><button type="button" class="link" data-edit="${esc(r.id)}">Edit</button><button type="button" class="link mute" data-del="${esc(r.id)}">Delete</button></div></div>`).join('') : '<div class="empty">Nobody registered yet today.</div>';
+}
+
+/* ===== register form ===== */
+const val = id => $('#' + id).value.trim();
+const vaccine = () => kind === 'b12' ? B12 : $('#travel').value;
+function history() {
+  const p = { nhs: val('nhs'), surname: val('surname').toUpperCase(), given: val('given'), dob: parseDob(val('dob')) };
+  if (!p.surname && !cleanNhs(p.nhs)) return [];
+  const k = personKey(p), v = vaccine();
+  return ROWS.filter(r => r.vaccine === v && personKey(r) === k).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+}
+function syncForm(resetProduct) {
+  $$('[data-kind]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
+  $('#travelBox').hidden = kind !== 'travel';
+  const v = vaccine(), prev = history(), last = prev[prev.length - 1], sel = $('#dose');
+  if (kind === 'b12') {
+    const n = (parseInt(last?.dose, 10) || prev.length) + 1;
+    sel.innerHTML = Array.from({ length: Math.max(n + 2, 6) }, (_, i) => `<option value="${i + 1}" ${i + 1 === n ? 'selected' : ''}>Dose ${i + 1}</option>`).join('');
+  } else {
+    const m = doses(v), lm = String(last?.dose || '').match(/^(\d+) of/), k = last ? (lm && +lm[1] < m ? +lm[1] + 1 : 'Booster') : 1;
+    sel.innerHTML = Array.from({ length: m }, (_, i) => `<option value="${i + 1} of ${m}" ${k === i + 1 ? 'selected' : ''}>Dose ${i + 1} of ${m}</option>`).join('') + `<option value="Booster" ${k === 'Booster' ? 'selected' : ''}>Booster</option>`;
+  }
+  if (resetProduct || !val('product')) $('#product').value = last?.product || (kind === 'b12' ? S.b12Product : '');
+  $('#had').hidden = !prev.length;
+  $('#had').innerHTML = prev.length ? `<b>Had before:</b> ${prev.slice(-4).map(r => `${esc(short(r.date))} (${esc(isTravel(r) ? r.dose : 'dose ' + r.dose)})`).join(', ')}` : '';
+  setNext();
+}
+function setNext() {
+  const v = vaccine(), date = val('date') || today(), d = $('#dose').value, c = course(v);
+  let next = '', why = '';
+  if (kind === 'b12') { next = addGap(date, [S.b12Months || 3, 'm']); why = `${S.b12Months || 3} months after this one`; }
+  else if (c) {
+    const k = parseInt(d, 10), m = doses(v);
+    if (k && k < m) { next = addGap(date, c.gaps[k - 1]); why = `Usual gap before dose ${k + 1}`; }
+    else if (c.booster) { next = addGap(date, c.booster); why = `Usual booster gap (${c.booster[0]} years)`; }
+    else why = 'Course finished: no next dose';
+  }
+  $('#nextDue').value = next; $('#nextHint').textContent = why + (next ? '. Change it if needed.' : '');
+}
+function fill(r) {
+  ['given', 'gender', 'phone', 'email', 'address'].forEach(k => $('#' + k).value = r[k] || '');
+  $('#surname').value = r.surname || ''; $('#dob').value = ukDate(r.dob); $('#nhs').value = r.nhs ? fmtNhs(r.nhs) : ''; $('#postcode').value = r.postcode || '';
+  if (r.vaccine) { kind = isTravel(r) ? 'travel' : 'b12'; if (kind === 'travel') $('#travel').value = r.vaccine; }
+  $('#q').value = ''; $('#hits').innerHTML = ''; syncForm(true);
+}
+function clearForm(keep) {
+  const k = { batch: val('batch'), givenBy: val('givenBy') };
+  $('#regForm').reset(); $('#date').value = today(); $('#hits').innerHTML = '';
+  if (keep) { $('#batch').value = k.batch; $('#givenBy').value = k.givenBy; }
+  syncForm(true);
+}
+function findPeople() {
+  const q = val('q').toLowerCase(), host = $('#hits');
+  if (q.length < 2) { host.innerHTML = ''; return; }
+  const qn = cleanNhs(q), qd = parseDob(q), seen = new Set();
+  findPeople.hits = ROWS.slice().sort((a, b) => b.date.localeCompare(a.date)).filter(r => (qn.length >= 6 && cleanNhs(r.nhs).includes(qn)) || (qd && r.dob === qd) || `${r.given} ${r.surname}`.toLowerCase().includes(q) || `${r.surname} ${r.given}`.toLowerCase().includes(q) || (qn.length >= 6 && cleanNhs(r.phone).includes(qn)))
+    .filter(r => { const k = personKey(r); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 8);
+  host.innerHTML = findPeople.hits.length ? findPeople.hits.map((r, i) => `<div class="hit"><div><b>${esc(fullName(r))}</b><small>${esc(ukDate(r.dob))} · last ${esc(isTravel(r) ? vName(r.vaccine) : 'B12')} ${esc(short(r.date))}</small></div><button type="button" class="btn p" data-pick="${i}">Use</button></div>`).join('') : '<div class="hit"><div><small>Not seen before. Type their details below.</small></div></div>';
+}
+async function save(ev) {
+  ev.preventDefault();
+  if (!me) return askName();
+  const dob = parseDob(val('dob')), date = val('date') || today(), errs = [];
+  if (!val('given') || !val('surname')) errs.push('first and last name');
+  if (!dob) errs.push('date of birth');
+  if (!val('phone') && !val('email')) errs.push('a mobile or an email');
+  if (val('email') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('email'))) errs.push('a correct email');
+  if (cleanNhs(val('nhs')) && cleanNhs(val('nhs')).length !== 10) errs.push('a 10 digit NHS number');
+  if (!val('batch')) errs.push('batch');
+  if (!val('givenBy')) errs.push('who gave it');
+  if (date > today()) errs.push('a date that is not in the future');
+  if (errs.length) return toast('Please add ' + errs.join(', ') + '.');
+  const row = { id: uid(), date, time: date === today() ? nowTime() : '12:00', surname: val('surname').toUpperCase(), given: val('given'), dob, gender: val('gender'), nhs: cleanNhs(val('nhs')),
+    address: val('address'), postcode: fmtPc(val('postcode')), phone: val('phone'), email: val('email').toLowerCase(), vaccine: vaccine(), product: val('product'), batch: val('batch').toUpperCase(),
+    dose: $('#dose').value, site: val('site'), paidBy: val('paidBy'), givenBy: val('givenBy'), nextDue: val('nextDue'), note: val('note'),
+    followUp: '', followUpAt: '', followUpBy: '', enteredBy: me, status: 'ok', updatedAt: new Date().toISOString() };
+  $('#saveBtn').disabled = true;
+  try { await API.add(row); } catch (e) { $('#saveBtn').disabled = false; return toast("Couldn't save. Check the internet and try again."); }
+  ROWS.push(row); $('#saveBtn').disabled = false;
+  toast(`Saved ✓ ${row.given} ${row.surname}.${row.nextDue ? ' Next due ' + short(row.nextDue) + '.' : ''}`);
+  clearForm(true); renderToday(); renderFu(); refresh(true);
+}
+
+/* ===== follow-up actions ===== */
+async function patch(id, p, msg) {
+  if (!me) return askName();
+  const r = ROWS.find(x => x.id === id); if (!r) return;
+  Object.assign(r, p); renderFu(); renderToday();
+  try { await API.update(id, p); if (msg) toast(msg); } catch (e) { toast("Couldn't save. Try again."); refresh(true); }
+}
+async function followUp(id, state) {
+  if (!me) return askName();
+  const r = ROWS.find(x => x.id === id); if (!r) return;
+  if (state === 'texted') { await copyText(reminder(r)); toast('Reminder copied. Paste it into your texting app and send.'); }
+  if (state === 'emailed') {
+    const a = document.createElement('a');
+    a.href = `mailto:${encodeURIComponent(r.email)}?subject=${encodeURIComponent('Your next ' + (isTravel(r) ? vName(r.vaccine) : 'B12 injection') + ' at PSM Pharmacy')}&body=${encodeURIComponent(reminder(r))}`;
+    a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+    toast('Email opened with the reminder written. Press Send there.');
+  }
+  patch(id, { followUp: state, followUpAt: state ? `${today()} ${nowTime()}` : '', followUpBy: state ? me : '' }, state === 'stopped' ? `No more reminders for ${r.given} ${r.surname}.` : '');
+}
+function askName() {
+  const box = $('#meBox'); box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash'); window.scrollTo({ top: 0, behavior: 'smooth' });
+  toast((S.staff || []).length ? 'Choose your name first (top right).' : 'Add staff names in Settings first.');
+}
+const modal = html => { $('#modal').innerHTML = `<div class="scrim" data-scrim><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`; };
+const closeModal = () => { $('#modal').innerHTML = ''; };
+function editModal(id) {
+  const r = ROWS.find(x => x.id === id); if (!r) return;
+  modal(`<h3>Edit ${esc(r.given)} ${esc(r.surname)}</h3><div class="fields">
+    <div class="f"><label for="eP">Mobile</label><input id="eP" value="${esc(r.phone)}"></div><div class="f"><label for="eE">Email</label><input id="eE" type="email" value="${esc(r.email)}"></div>
+    <div class="f"><label for="eN">Next dose due</label><input id="eN" type="date" value="${esc(r.nextDue)}"></div><div class="f"><label for="eB">Batch</label><input id="eB" value="${esc(r.batch)}"></div>
+    <div class="f full"><label for="eA">Address</label><input id="eA" value="${esc(r.address)}"></div><div class="f full"><label for="eNo">Note</label><input id="eNo" value="${esc(r.note)}"></div></div>
+    <div class="acts"><button type="button" class="btn p" data-editsave="${esc(r.id)}">Save changes</button><button type="button" class="btn" data-close>Cancel</button></div>`);
+}
+function settingsModal() {
+  modal(`<h3>⚙️ Settings <small style="font:400 14px var(--body);color:var(--soft)">for every computer</small></h3>
+    <div class="fields"><div class="f full"><label for="sStaff">Staff names, one per line</label><textarea id="sStaff" rows="5" style="padding:10px 12px;border:2px solid var(--line);border-radius:12px;font:16px var(--body)">${esc((S.staff || []).join('\n'))}</textarea><span class="hint">Used for "Your name" and "Given by".</span></div>
+    <div class="f"><label for="sMonths">B12 every</label><select id="sMonths">${[1, 2, 3, 4, 6].map(n => `<option value="${n}" ${n === +S.b12Months ? 'selected' : ''}>${n} month${n > 1 ? 's' : ''}</option>`).join('')}</select></div>
+    <div class="f"><label for="sProd">B12 product</label><input id="sProd" value="${esc(S.b12Product)}"></div></div>
+    <p class="hint" style="font-size:13.5px;color:var(--soft)">Travel gaps follow the usual UK schedules. Always check the PGD, and change the next due date on a jab if needed.</p>
+    <div class="acts"><button type="button" class="btn p" data-savesettings>Save</button><button type="button" class="btn" data-close>Close</button></div>`);
+}
+function download() {
+  const head = ['Last name', 'First name', 'Date of birth', 'Gender', 'NHS number', 'Address', 'Postcode', 'Mobile', 'Email', 'Vaccine', 'Dose', 'Date given', 'Given by', 'Batch', 'Next due', 'Follow-up', 'Follow-up date', 'Follow-up by', 'Note'];
+  const rows = courses().map(c => c.last).sort((a, b) => (a.nextDue || '9').localeCompare(b.nextDue || '9'));
+  const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const csv = [head, ...rows.map(r => [r.surname, r.given, ukDate(r.dob), r.gender, fmtNhs(r.nhs), r.address, r.postcode, r.phone, r.email, isTravel(r) ? vName(r.vaccine) : 'B12', r.dose, ukDate(r.date), r.givenBy, r.batch, ukDate(r.nextDue), FU[r.followUp] || '', (r.followUpAt || '').slice(0, 10).split('-').reverse().join('/'), r.followUpBy, r.note])].map(l => l.map(cell).join(',')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = `B12 and travel follow-up ${today()}.csv`; document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ===== RAVS look-up through the PSM RAVS Helper (one search per press, never in the background) ===== */
+const EXT = { ready: false, version: '' };
+let look = { id: '', timers: [] };
+function renderHelper() {
+  $('#helper').classList.toggle('ok', EXT.ready);
+  $('#helperText').textContent = EXT.ready ? 'RAVS Helper ready' : hasGas ? 'RAVS Helper not found' : 'Demo RAVS';
+}
+function ravsMsg(text, cls = '') { const m = $('#ravsMsg'); m.textContent = text; m.className = 'hint ' + cls; }
+function stopLook() { look.timers.forEach(clearTimeout); look.timers = []; if (look.id && EXT.ready) window.postMessage({ psm: 'app-lookup-cancel', id: look.id }, '*'); look.id = ''; $('#ravsBtn').disabled = false; }
+function findOnRavs() {
+  if (!me) return askName();
+  const nhs = cleanNhs(val('nhs')), given = val('given'), surname = val('surname').toUpperCase(), dob = parseDob(val('dob')), postcode = fmtPc(val('postcode'));
+  if (nhs && nhs.length !== 10) return ravsMsg('The NHS number needs 10 digits.', 'bad');
+  if (!nhs && !(given && surname && dob)) return ravsMsg('Type the NHS number, or first name, last name and date of birth, then press Find on RAVS.', 'bad');
+  if (hasGas && !EXT.ready) return ravsMsg("The RAVS Helper isn't connected. Open RAVS in Chrome and log in, then reload this page.", 'bad');
+  stopLook();
+  const job = { id: 'b12' + uid(), nhs, given, surname, dob, postcode };
+  look.id = job.id; $('#ravsBtn').disabled = true; ravsMsg('Looking on RAVS… keep the RAVS tab open and logged in.');
+  look.timers.push(setTimeout(() => { if (look.id === job.id) { stopLook(); ravsMsg("RAVS didn't answer within a minute. Look at the RAVS tab, then try again.", 'bad'); } }, 60000));
+  if (EXT.ready) window.postMessage({ psm: 'app-lookup', job }, '*');
+  else setTimeout(() => onLook({ id: job.id, ok: true, patient: { name: `${(given || 'Demo').toUpperCase()} ${surname || 'PATIENT'}`, dob: dob || '1960-05-01', nhs: nhs || '9434765919', address: '12 Example Road, Tolworth, Surbiton, KT6 7BB', gp: 'Demo Surgery' } }), 1200);
+}
+function onLook(res) {
+  if (!res || !look.id || res.id !== look.id) return;
+  look.timers.forEach(clearTimeout); look.timers = []; look.id = ''; $('#ravsBtn').disabled = false;
+  if (!res.ok) return ravsMsg(res.error || 'RAVS could not find this patient. Check the details.', 'bad');
+  const p = res.patient || {}, parts = String(p.name || '').trim().split(/\s+/);
+  const title = t => String(t || '').toLowerCase().replace(/\b([a-z])/g, c => c.toUpperCase());
+  if (parts.length > 1) { $('#given').value = title(parts.slice(0, -1).join(' ')); $('#surname').value = parts[parts.length - 1].toUpperCase(); }
+  if (p.dob) $('#dob').value = ukDate(p.dob);
+  if (p.nhs) $('#nhs').value = fmtNhs(p.nhs);
+  if (p.address) { $('#address').value = p.address; const pc = String(p.address).toUpperCase().match(/([A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})\s*$/); if (pc) $('#postcode').value = fmtPc(pc[1]); }
+  ravsMsg(`✓ Found on RAVS and filled in${p.gp ? '. GP: ' + p.gp : ''}. Add a mobile or email.`, 'ok');
+  syncForm();
+}
+window.addEventListener('message', ev => {
+  if (ev.source !== window || !ev.data) return;
+  const d = ev.data;
+  if (d.psm === 'ext-ready') { EXT.ready = true; EXT.version = d.version || ''; renderHelper(); }
+  if (d.psm === 'ext-error') { console.warn('RAVS Helper:', d.message); if (look.id) { stopLook(); ravsMsg(d.message || 'The RAVS Helper had a problem. Reload this page.', 'bad'); } }
+  if (d.psm === 'ext-lookup-started' && d.id === look.id && d.status) ravsMsg(d.status);
+  if (d.psm === 'ext-lookup-status' && d.id === look.id && d.text) ravsMsg(d.text);
+  if (d.psm === 'ext-lookup' && Array.isArray(d.results)) {
+    const mine = d.results.filter(x => String(x.id).startsWith('b12'));
+    mine.forEach(onLook);
+    if (mine.length) window.postMessage({ psm: 'app-lookup-ack', ids: mine.map(x => x.id) }, '*');
+  }
+});
+// Say hello until the helper answers (it checks this page belongs to the linked site first).
+const hello = setInterval(() => { if (EXT.ready) return clearInterval(hello); window.postMessage({ psm: 'app-hello' }, '*'); }, 1500);
+
+/* ===== events ===== */
+function go(s) { $$('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.go === s))); $$('.sect').forEach(x => x.classList.toggle('on', x.id === 's-' + s)); store.set('psmB12.tab', s); }
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('button, [data-scrim]'); if (!b) return;
+  const d = b.dataset;
+  if (b.matches('[data-scrim]')) { if (ev.target === b) closeModal(); return; }
+  if (d.go) return go(d.go);
+  if (b.id === 'ravsBtn') return findOnRavs();
+  if (d.kind) { kind = d.kind; return syncForm(true); }
+  if ('clear' in d) { stopLook(); ravsMsg('Fills in name, date of birth, NHS number and address. Needs NHS number, or first name, last name and date of birth.'); return clearForm(false); }
+  if (d.pick) return fill(findPeople.hits[+d.pick]);
+  if (d.view) { view = d.view; return renderFu(); }
+  if ('fu' in d && d.id) return followUp(d.id, d.fu);
+  if (d.give) { const r = ROWS.find(x => x.id === d.give); go('reg'); clearForm(true); fill(r); return window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  if (d.edit) return editModal(d.edit);
+  if (d.editsave) {
+    const e = id => $('#' + id).value.trim();
+    if (!e('eP') && !e('eE')) return toast('Keep a mobile or an email.');
+    closeModal(); return patch(d.editsave, { phone: e('eP'), email: e('eE').toLowerCase(), nextDue: e('eN'), batch: e('eB').toUpperCase(), address: e('eA'), note: e('eNo') }, 'Saved ✓');
+  }
+  if (d.del) { const r = ROWS.find(x => x.id === d.del); return modal(`<h3>Delete this jab?</h3><p>${esc(r.given)} ${esc(r.surname)}, ${esc(isTravel(r) ? vName(r.vaccine) : 'B12')} on ${esc(short(r.date))}. It is kept in the change log.</p><div class="acts"><button type="button" class="btn p" style="background:var(--bad-fg);border-color:var(--bad-fg)" data-delok="${esc(r.id)}">Delete</button><button type="button" class="btn" data-close>Keep it</button></div>`); }
+  if (d.delok) { closeModal(); await patch(d.delok, { status: 'deleted' }, 'Deleted'); ROWS = ROWS.filter(r => r.id !== d.delok); renderAll(); return; }
+  if ('close' in d) return closeModal();
+  if ('settings' in d) return settingsModal();
+  if ('savesettings' in d) {
+    const s = Object.assign({}, S, { staff: [...new Set($('#sStaff').value.split('\n').map(x => x.trim()).filter(Boolean))], b12Months: +$('#sMonths').value, b12Product: $('#sProd').value.trim() || DEFAULTS.b12Product });
+    closeModal();
+    try { await API.saveSettings(s); S = s; renderAll(); toast('Settings saved for every computer'); } catch (e) { toast("Couldn't save settings. Try again."); }
+    return;
+  }
+  if ('download' in d) return download();
+});
+$('#meSel').addEventListener('change', ev => { me = ev.target.value; store.set('psmB12.me', me); store.set('psmB12.meDay', today()); renderMe(); });
+$('#regForm').addEventListener('submit', save);
+$('#q').addEventListener('input', findPeople);
+['given', 'surname', 'dob', 'nhs'].forEach(id => $('#' + id).addEventListener('change', () => syncForm()));
+$('#travel').addEventListener('change', () => syncForm(true));
+$('#dose').addEventListener('change', setNext);
+$('#date').addEventListener('change', setNext);
+$('#fuSearch').addEventListener('input', ev => { fuQuery = ev.target.value.trim(); renderFu(); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeModal(); });
+
+/* ===== start ===== */
+$('#travel').innerHTML = TRAVEL.map(t => `<option value="${esc('Travel: ' + t.name)}">${esc(t.name)}</option>`).join('');
+$('#date').value = today();
+$('#demoBanner').hidden = !!hasGas;
+renderHelper();
+go(store.get('psmB12.tab', 'reg'));
+renderAll();
+refresh(true);
+setInterval(() => { if (!document.hidden) refresh(false); }, 15000);
+}
+</script>
+</body>
+</html>
