@@ -27,10 +27,12 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg && msg.type === 'check-app') {
     const m = APP_URL.exec((sender.tab && sender.tab.url) || '');
     if (!m) { reply({ ok: false }); return; }
-    chrome.storage.local.get({ appId: '' }, ({ appId }) => {
-      if (!appId) chrome.storage.local.set({ appId: m[1] }, () => reply({ ok: true }));
-      else if (appId === m[1]) reply({ ok: true });
-      else reply({ ok: false, why: 'This RAVS Helper is linked to a different copy of the clinic app. To link it to this one, remove the helper in chrome://extensions and load it again.' });
+    // Each site (the flu and COVID clinic, and B12 & Travel) is linked to the first copy of it the helper sees.
+    const key = msg.app === 'b12' ? 'b12AppId' : 'appId', site = msg.app === 'b12' ? 'B12 & Travel site' : 'clinic app';
+    chrome.storage.local.get({ [key]: '' }, st => {
+      if (!st[key]) chrome.storage.local.set({ [key]: m[1] }, () => reply({ ok: true }));
+      else if (st[key] === m[1]) reply({ ok: true });
+      else reply({ ok: false, why: `This RAVS Helper is linked to a different copy of the ${site}. To link it to this one, remove the helper in chrome://extensions and load it again.` });
     });
     return true;
   }
