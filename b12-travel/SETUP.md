@@ -1,6 +1,6 @@
-# PSM B12 & Travel: setting it up
+# PSM Follow-up (B12 and travel reminders): setting it up
 
-A separate site from the flu and COVID clinic. **1 Register** records a B12 injection or travel vaccine on the day (a mobile or an email is required). **2 Follow-up** shows who is due their next dose, with Text (copies a reminder to paste into your texting app), Email (opens your email with the reminder written), Called, Booked and Not coming. **Find on RAVS** fills in the patient's details through the PSM RAVS Helper (one look-up per press). B12 and travel jabs are not recorded on RAVS: this site is their record.
+A separate site from the flu and COVID clinic, with two tabs at the top: **🔋 B12** and **✈️ Travel**. Each has two parts. **1 Register** (B12) or **1 Add vaccines** (Travel) records what was given; a mobile or an email is required. Travel lets you tick every vaccine given that day, each with its own dose and next due date. **2 Follow-up** shows who is due their next dose, with Text (copies a reminder to paste into your texting app), Email (opens your email with the reminder written), Called, Booked and Not coming. **Find on RAVS** fills in the patient's details through the PSM RAVS Helper (one look-up per press). B12 and travel jabs are not recorded on RAVS: this site is their record.
 
 Takes about 10 minutes. Use Chrome signed in to the pharmacy Google account.
 
@@ -21,7 +21,7 @@ Takes about 10 minutes. Use Chrome signed in to the pharmacy Google account.
 
 1. **Deploy → New deployment**, gear next to "Select type", choose **Web app**.
 2. **Execute as: Me**, **Who has access: Only myself**. Click **Deploy**, then **Authorise access** with the pharmacy account (Advanced → Go to … → Allow).
-3. Copy the **Web app URL** and bookmark it on every computer as **B12 & Travel**.
+3. Copy the **Web app URL** and bookmark it on every computer as **Follow-up (B12 and Travel)**.
 4. Back in the editor, choose `turnOnBackups` in the function list at the top and press **Run**. A copy of the sheet is then saved to the Drive folder "PSM B12 and Travel backups" every night.
 
 ## 4. First time

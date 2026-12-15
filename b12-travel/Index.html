@@ -51,10 +51,20 @@ main { max-width: 1440px; margin: 0 auto; padding: 20px 24px 40px; }
 .f input:focus, .f select:focus { outline: 3px solid var(--teal-300); border-color: var(--teal-600); }
 .f .hint { font-size: 13.5px; color: var(--soft); }
 .need { grid-column: 1 / -1; font-size: 14px; color: var(--teal-700); background: var(--teal-50); border-radius: 10px; padding: 8px 12px; }
-.kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
-.kind { min-height: 64px; border: 2px solid var(--line); border-radius: 16px; background: #fff; cursor: pointer; font-weight: 700; font-size: 18px; display: flex; align-items: center; justify-content: center; gap: 10px; }
-.kind[aria-pressed="true"].b12 { background: var(--b12-bg); border-color: var(--b12); color: var(--b12); }
-.kind[aria-pressed="true"].travel { background: var(--travel-bg); border-color: var(--travel); color: var(--travel); }
+.subtabs { display: flex; gap: 10px; margin-bottom: 18px; }
+.subtabs button { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 22px 0 12px; border: 2px solid var(--line); background: #fff; border-radius: 999px; font-weight: 700; font-size: 17px; cursor: pointer; color: var(--teal-900); white-space: nowrap; }
+.subtabs button[aria-selected="true"] { border-color: var(--svc); background: var(--svc-bg); color: var(--svc); } .subtabs button[aria-selected="true"] .num { background: var(--svc); }
+.subtabs .n { margin-left: 2px; padding: 0 8px; border-radius: 999px; background: var(--bad-bg); color: var(--bad-fg); font-size: 13px; }
+@media (max-width: 640px) { .subtabs { gap: 6px; } .subtabs button { flex: 1; padding: 0 10px 0 8px; gap: 6px; font-size: 15px; } }
+body { --svc: var(--b12); --svc-bg: var(--b12-bg); } body[data-svc="travel"] { --svc: var(--travel); --svc-bg: var(--travel-bg); }
+.tvlist { border: 2px solid var(--line); border-radius: 14px; max-height: 430px; overflow: auto; margin-top: 4px; }
+.tv { display: grid; grid-template-columns: minmax(140px, 1.4fr) 122px 148px minmax(70px, .6fr); gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.tv:last-child { border: 0; } .tv.on { background: var(--travel-bg); }
+.tv label { display: flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer; } .tv input[type=checkbox] { width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--travel); }
+.tv select, .tv input:not([type=checkbox]) { min-height: 40px; padding: 4px 8px; border: 2px solid var(--line); border-radius: 10px; background: #fff; font-size: 14px; width: 100%; min-width: 0; }
+.tv:not(.on) select, .tv:not(.on) input:not([type=checkbox]) { visibility: hidden; }
+.tvhead { font-size: 12.5px; color: var(--soft); font-weight: 600; padding-top: 4px; padding-bottom: 4px; background: var(--ground); position: sticky; top: 0; z-index: 1; }
+@media (max-width: 640px) { .tv { grid-template-columns: 1fr 1fr; } .tv label { grid-column: 1 / -1; } .tvhead { display: none; } .tv:not(.on) select, .tv:not(.on) input:not([type=checkbox]) { display: none; } }
 .btn { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 2px solid var(--teal-600); background: #fff; color: var(--teal-700); font-weight: 600; font-size: 15px; cursor: pointer; white-space: nowrap; }
 .btn:hover { background: var(--teal-50); } .btn.p { background: var(--teal-600); color: #fff; } .btn.p:hover { background: var(--teal-700); }
 .btn.big { width: 100%; min-height: 56px; font-size: 18px; margin-top: 16px; } .btn[disabled] { opacity: .5; cursor: not-allowed; }
@@ -113,10 +123,10 @@ main { max-width: 1440px; margin: 0 auto; padding: 20px 24px 40px; }
 <div class="banner bad" id="errBanner" hidden></div>
 <header class="top">
   <img src="https://raw.githubusercontent.com/darpan31patel-wq/psm-vaccine-clinic/main/app/psm-logo.png" alt="PSM Pharmacy">
-  <div><h1>B12 &amp; Travel</h1><div class="sub">Register jabs, then remind patients when they are due</div></div>
+  <div><h1>Follow-up</h1><div class="sub">B12 and travel reminders</div></div>
   <nav class="tabs" role="tablist">
-    <button type="button" role="tab" data-go="reg" aria-selected="true">1 Register</button>
-    <button type="button" role="tab" data-go="fu" aria-selected="false">2 Follow-up<span class="n" id="fuCount" hidden></span></button>
+    <button type="button" role="tab" data-svc="b12" aria-selected="true">🔋 B12<span class="n" id="nB12" hidden></span></button>
+    <button type="button" role="tab" data-svc="travel" aria-selected="false">✈️ Travel<span class="n" id="nTravel" hidden></span></button>
   </nav>
   <div class="topright">
     <label class="me" id="meBox">Your name <select id="meSel" aria-label="Your name"></select></label>
@@ -126,9 +136,10 @@ main { max-width: 1440px; margin: 0 auto; padding: 20px 24px 40px; }
   </div>
 </header>
 <main>
+  <div class="subtabs" role="tablist"><button type="button" role="tab" data-go="reg" aria-selected="true"><span class="num">1</span><span id="regTabName">Register</span></button><button type="button" role="tab" data-go="fu" aria-selected="false"><span class="num">2</span>Follow-up<span class="n" id="fuCount" hidden></span></button></div>
   <!-- 1 REGISTER -->
   <section class="sect on" id="s-reg">
-    <div class="pagehead"><h2>Register a jab</h2><p>On the day it is given. A mobile or an email is needed for the reminder.</p></div>
+    <div class="pagehead"><h2 id="regTitle">Register a B12 injection</h2><p id="regSub">On the day it is given. A mobile or an email is needed for the reminder.</p></div>
     <form class="grid2" id="regForm" autocomplete="off">
       <div class="card">
         <h3><span class="num">1</span>Patient <span style="flex:1"></span><button type="button" class="link mute" data-clear>Clear</button></h3>
@@ -149,36 +160,20 @@ main { max-width: 1440px; margin: 0 auto; padding: 20px 24px 40px; }
           <div id="had" class="had" hidden></div>
         </div>
       </div>
-      <div class="card">
-        <h3><span class="num">2</span>Jab</h3>
-        <div class="kinds"><button type="button" class="kind b12" data-kind="b12">🔋 B12 injection</button><button type="button" class="kind travel" data-kind="travel">✈️ Travel vaccine</button></div>
-        <div class="fields">
-          <div class="f full" id="travelBox"><label for="travel">Travel vaccine</label><select id="travel"></select></div>
-          <div class="f"><label for="dose">Dose</label><select id="dose"></select></div>
-          <div class="f"><label for="date">Date given</label><input id="date" type="date"></div>
-          <div class="f"><label for="givenBy">Given by</label><select id="givenBy"></select></div>
-          <div class="f"><label for="batch">Batch</label><input id="batch"></div>
-          <div class="f"><label for="product">Product</label><input id="product"></div>
-          <div class="f"><label for="site">Site</label><select id="site"><option>Left upper arm</option><option>Right upper arm</option><option>Left thigh</option><option>Right thigh</option><option>Other</option></select></div>
-          <div class="f"><label for="paidBy">Paid by</label><select id="paidBy"><option>Private</option><option>NHS prescription</option></select></div>
-          <div class="f"><label for="nextDue">Next dose due</label><input id="nextDue" type="date"><span class="hint" id="nextHint"></span></div>
-          <div class="f full"><label for="note">Note <em>(optional)</em></label><input id="note" placeholder="e.g. flying 3 January"></div>
-        </div>
-        <button class="btn p big" type="submit" id="saveBtn">Save jab</button>
-      </div>
+      <div class="card" id="jabCard"></div>
     </form>
-    <div class="card today" style="margin-top:18px"><h3>Registered today <small id="todayCount"></small></h3><div class="list" id="todayList"></div></div>
+    <div class="card today" style="margin-top:18px"><h3>Added today <small id="todayCount"></small></h3><div class="list" id="todayList"></div></div>
   </section>
 
   <!-- 2 FOLLOW-UP -->
   <section class="sect" id="s-fu">
-    <div class="pagehead"><h2>Follow-up</h2><p>Who is due their next dose. Text, email or call them, then tick them off.</p><span class="sp"></span>
+    <div class="pagehead"><h2 id="fuTitle">B12 follow-up</h2><p>Who is due their next dose. Text, email or call them, then tick them off.</p><span class="sp"></span>
       <input class="search" id="fuSearch" placeholder="Search name or phone" aria-label="Search follow-up list"><button type="button" class="btn" data-download>⬇ Download list</button></div>
     <div class="fugrid">
       <div><div class="chips" id="chips"></div><div class="list" id="fuList" style="max-height:640px"></div></div>
       <div class="side">
         <div class="card"><h3>📊 At a glance</h3><div class="minis" id="glance"></div></div>
-        <div class="card"><h3>✈️ Travel courses</h3><div id="courses"></div></div>
+        <div class="card" id="coursesCard"><h3>✈️ Courses part way through</h3><div id="courses"></div></div>
       </div>
     </div>
   </section>
@@ -296,7 +291,8 @@ const API = hasGas ? {
 } : Demo;
 
 /* ===== state ===== */
-let ROWS = [], S = Object.assign({}, DEFAULTS), VERSION = -1, kind = 'b12', view = 'overdue', fuQuery = '', loaded = false;
+let ROWS = [], S = Object.assign({}, DEFAULTS), VERSION = -1, svc = store.get('psmB12.svc', 'b12') === 'travel' ? 'travel' : 'b12', view = 'overdue', fuQuery = '', loaded = false;
+const inSvc = r => (svc === 'travel') === isTravel(r);
 let me = store.get('psmB12.meDay', '') === today() ? store.get('psmB12.me', '') : '';
 
 async function refresh(force) {
@@ -341,7 +337,7 @@ function reminder(r) {
 }
 
 /* ===== render ===== */
-function renderAll() { renderMe(); renderStaff(); renderToday(); renderFu(); syncForm(); }
+function renderAll() { renderMe(); renderStaff(); renderToday(); renderFu(); }
 function renderMe() {
   const names = S.staff || [];
   if (loaded && me && !names.includes(me)) me = '';
@@ -349,8 +345,8 @@ function renderMe() {
   $('#meBox').classList.toggle('noname', !me);
 }
 function renderStaff() {
-  const sel = $('#givenBy'), cur = sel.value;
-  sel.innerHTML = '<option value="">Choose…</option>' + (S.staff || []).map(n => `<option ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join('');
+  const sel = $('#givenBy'); if (!sel) return; const cur = sel.value;
+  sel.innerHTML = `<option value="">${svc === 'travel' ? 'Not known' : 'Choose…'}</option>` + (S.staff || []).map(n => `<option ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join('');
 }
 function tagFor(x) {
   if (x.days < 0) return `<span class="tag t-bad">${-x.days} ${x.days === -1 ? 'day' : 'days'} overdue</span>`;
@@ -367,77 +363,111 @@ function fuRow(x) {
       <span class="more"><button type="button" class="link" data-give="${esc(r.id)}">Give next dose</button><button type="button" class="link" data-edit="${esc(r.id)}">Edit</button><button type="button" class="link mute" data-fu="stopped" data-id="${esc(r.id)}">Not coming</button></span></div></div>`;
 }
 function renderFu() {
-  const items = dueItems(), q = fuQuery.toLowerCase();
+  const every = dueItems(), items = every.filter(x => inSvc(x.r)), q = fuQuery.toLowerCase();
   const pick = VIEWS.find(v => v[0] === view) || VIEWS[0];
-  const n = items.filter(VIEWS[0][2]).length + items.filter(VIEWS[1][2]).length;
-  $('#fuCount').textContent = n; $('#fuCount').hidden = !n;
+  const urgent = list => list.filter(VIEWS[0][2]).length + list.filter(VIEWS[1][2]).length;
+  [['#fuCount', urgent(items)], ['#nB12', urgent(every.filter(x => !isTravel(x.r)))], ['#nTravel', urgent(every.filter(x => isTravel(x.r)))]].forEach(([id, n]) => { $(id).textContent = n; $(id).hidden = !n; });
+  $('#fuTitle').textContent = svc === 'travel' ? 'Travel follow-up' : 'B12 follow-up';
   $('#chips').innerHTML = VIEWS.map(([k, label, f]) => `<button type="button" class="chip" data-view="${k}" aria-pressed="${k === view}">${label}<b>${items.filter(f).length}</b></button>`).join('');
   const list = items.filter(pick[2]).filter(x => !q || `${x.r.given} ${x.r.surname} ${x.r.phone} ${x.r.email}`.toLowerCase().includes(q));
-  const empty = !loaded ? 'Loading…' : q ? 'Nobody matches that search.' : { overdue: 'Nobody is overdue. 🎉', week: 'Nobody is due in the next 7 days.', month: 'Nobody is due in the next 4 weeks.', booked: 'Nobody booked in yet.', all: 'Nobody yet. Register a jab and they show here.' }[view];
+  const empty = !loaded ? 'Loading…' : q ? 'Nobody matches that search.' : { overdue: 'Nobody is overdue. 🎉', week: 'Nobody is due in the next 7 days.', month: 'Nobody is due in the next 4 weeks.', booked: 'Nobody booked in yet.', all: svc === 'travel' ? 'Nobody yet. Add the vaccines they had and they show here.' : 'Nobody yet. Register a B12 injection and they show here.' }[view];
   $('#fuList').innerHTML = list.length ? list.map(fuRow).join('') : `<div class="empty">${empty}</div>`;
   const people = f => new Set(ROWS.filter(f).map(personKey)).size;
-  $('#glance').innerHTML = [[people(r => !isTravel(r)), 'B12 patients'], [people(isTravel), 'Travel patients'], [ROWS.filter(r => r.date === today()).length, 'Given today'], [items.filter(x => x.r.followUp === 'booked').length, 'Booked in']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
+  $('#glance').innerHTML = [[people(inSvc), svc === 'travel' ? 'Travel patients' : 'B12 patients'], [items.filter(x => x.days >= 0 && x.days <= 31).length, 'Due in 31 days'], [ROWS.filter(r => inSvc(r) && r.date === today()).length, 'Added today'], [items.filter(x => x.r.followUp === 'booked').length, 'Booked in']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
+  $('#coursesCard').hidden = svc !== 'travel';
   const open = courses().filter(c => isTravel(c.last) && c.last.followUp !== 'stopped' && /^(\d+) of (\d+)$/.test(c.last.dose) && +c.last.dose.split(' of ')[0] < +c.last.dose.split(' of ')[1]);
   $('#courses').innerHTML = open.length ? open.map(c => { const [k, m] = c.last.dose.split(' of ').map(Number); return `<div class="course"><span>${esc(fullName(c.last))}<small>${esc(vName(c.last.vaccine))}</small></span><span class="dots" title="${k} of ${m} doses">${Array.from({ length: m }, (_, i) => `<i class="${i < k ? 'd' : ''}"></i>`).join('')}</span></div>`; }).join('') : '<p style="margin:0;color:var(--soft);font-size:15px">No courses part way through.</p>';
 }
 function renderToday() {
-  const list = ROWS.filter(r => r.date === today()).sort((a, b) => b.time.localeCompare(a.time));
+  const list = ROWS.filter(r => inSvc(r) && r.date === today()).sort((a, b) => b.time.localeCompare(a.time));
   $('#todayCount').textContent = list.length ? `${list.length} so far` : '';
   $('#todayList').innerHTML = list.length ? list.map(r => `<div class="row ${isTravel(r) ? 'travel' : ''}"><span class="bar"></span>
     <div><b>${esc(fullName(r))}</b><small>${esc(ukDate(r.dob))}${r.phone ? ' · ' + esc(r.phone) : ''}${r.email ? ' · ' + esc(r.email) : ''}</small></div>
-    <div><b><span class="tag ${isTravel(r) ? 't-travel' : 't-b12'}">${esc(isTravel(r) ? vName(r.vaccine) : 'B12')}</span> ${esc(isTravel(r) ? r.dose : 'dose ' + r.dose)}</b><small>${esc(r.time)} · batch ${esc(r.batch)} · ${esc(r.givenBy)}</small></div>
+    <div><b><span class="tag ${isTravel(r) ? 't-travel' : 't-b12'}">${esc(isTravel(r) ? vName(r.vaccine) : 'B12')}</span> ${esc(isTravel(r) ? r.dose : 'dose ' + r.dose)}</b><small>${esc(short(r.date))}${r.batch ? ' · batch ' + esc(r.batch) : ''}${r.givenBy ? ' · ' + esc(r.givenBy) : ''}</small></div>
     <div class="when">${r.nextDue ? `<span class="tag t-neu">Next ${esc(short(r.nextDue))}</span>` : '<span class="tag t-ok">Course done</span>'}</div>
-    <div class="acts"><button type="button" class="link" data-edit="${esc(r.id)}">Edit</button><button type="button" class="link mute" data-del="${esc(r.id)}">Delete</button></div></div>`).join('') : '<div class="empty">Nobody registered yet today.</div>';
+    <div class="acts"><button type="button" class="link" data-edit="${esc(r.id)}">Edit</button><button type="button" class="link mute" data-del="${esc(r.id)}">Delete</button></div></div>`).join('') : '<div class="empty">Nothing added yet today.</div>';
 }
 
 /* ===== register form ===== */
-const val = id => $('#' + id).value.trim();
-const vaccine = () => kind === 'b12' ? B12 : $('#travel').value;
-function history() {
-  const p = { nhs: val('nhs'), surname: val('surname').toUpperCase(), given: val('given'), dob: parseDob(val('dob')) };
+const val = id => { const el = $('#' + id); return el ? el.value.trim() : ''; };
+const patientNow = () => ({ nhs: val('nhs'), surname: val('surname').toUpperCase(), given: val('given'), dob: parseDob(val('dob')) });
+function history(v) {
+  const p = patientNow();
   if (!p.surname && !cleanNhs(p.nhs)) return [];
-  const k = personKey(p), v = vaccine();
+  const k = personKey(p);
   return ROWS.filter(r => r.vaccine === v && personKey(r) === k).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 }
-function syncForm(resetProduct) {
-  $$('[data-kind]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
-  $('#travelBox').hidden = kind !== 'travel';
-  const v = vaccine(), prev = history(), last = prev[prev.length - 1], sel = $('#dose');
-  if (kind === 'b12') {
-    const n = (parseInt(last?.dose, 10) || prev.length) + 1;
-    sel.innerHTML = Array.from({ length: Math.max(n + 2, 6) }, (_, i) => `<option value="${i + 1}" ${i + 1 === n ? 'selected' : ''}>Dose ${i + 1}</option>`).join('');
+const staffOpts = (opt) => `<option value="">${opt}</option>` + (S.staff || []).map(n => `<option>${esc(n)}</option>`).join('');
+// The second card: one B12 dose, or a list of travel vaccines to tick (several at once, each with its own dose and next date).
+function buildJabCard() {
+  const c = $('#jabCard');
+  if (svc === 'b12') {
+    c.innerHTML = `<h3><span class="num">2</span>B12 injection</h3><div class="fields">
+      <div class="f"><label for="dose">Dose</label><select id="dose"></select></div>
+      <div class="f"><label for="date">Date given</label><input id="date" type="date" value="${today()}"></div>
+      <div class="f"><label for="givenBy">Given by</label><select id="givenBy">${staffOpts('Choose…')}</select></div>
+      <div class="f"><label for="batch">Batch</label><input id="batch"></div>
+      <div class="f"><label for="product">Product</label><input id="product"></div>
+      <div class="f"><label for="site">Site</label><select id="site"><option>Left upper arm</option><option>Right upper arm</option><option>Left thigh</option><option>Right thigh</option><option>Other</option></select></div>
+      <div class="f"><label for="paidBy">Paid by</label><select id="paidBy"><option>Private</option><option>NHS prescription</option></select></div>
+      <div class="f"><label for="nextDue">Next injection due</label><input id="nextDue" type="date"><span class="hint" id="nextHint"></span></div>
+      <div class="f full"><label for="note">Note <em>(optional)</em></label><input id="note"></div></div>
+      <button class="btn p big" type="submit" id="saveBtn">Save B12 injection</button>`;
   } else {
-    const m = doses(v), lm = String(last?.dose || '').match(/^(\d+) of/), k = last ? (lm && +lm[1] < m ? +lm[1] + 1 : 'Booster') : 1;
-    sel.innerHTML = Array.from({ length: m }, (_, i) => `<option value="${i + 1} of ${m}" ${k === i + 1 ? 'selected' : ''}>Dose ${i + 1} of ${m}</option>`).join('') + `<option value="Booster" ${k === 'Booster' ? 'selected' : ''}>Booster</option>`;
+    c.innerHTML = `<h3><span class="num">2</span>Travel vaccines they had</h3><div class="fields">
+      <div class="f"><label for="date">Date given</label><input id="date" type="date" value="${today()}"></div>
+      <div class="f"><label for="givenBy">Given by <em>(optional)</em></label><select id="givenBy">${staffOpts('Not known')}</select></div>
+      <div class="f full"><label for="note">Note <em>(optional)</em></label><input id="note" placeholder="e.g. going to Kenya, flying 3 January"></div></div>
+      <p class="hint" style="margin:12px 0 4px;font-size:14px;color:var(--soft)">Tick every vaccine given that day. The next date uses the usual UK gap: change it if needed.</p>
+      <div class="tvlist"><div class="tv tvhead"><span>Vaccine</span><span>Dose</span><span>Next due</span><span>Batch</span></div>
+      ${TRAVEL.map((t, i) => `<div class="tv" data-tv="${i}"><label><input type="checkbox" data-tvon="${i}"> ${esc(t.name)}</label><select data-tvdose="${i}" aria-label="Dose of ${esc(t.name)}"></select><input type="date" data-tvnext="${i}" aria-label="Next ${esc(t.name)} due"><input data-tvbatch="${i}" placeholder="Batch" aria-label="${esc(t.name)} batch"></div>`).join('')}</div>
+      <button class="btn p big" type="submit" id="saveBtn">Save travel vaccines</button>`;
   }
-  if (resetProduct || !val('product')) $('#product').value = last?.product || (kind === 'b12' ? S.b12Product : '');
-  $('#had').hidden = !prev.length;
-  $('#had').innerHTML = prev.length ? `<b>Had before:</b> ${prev.slice(-4).map(r => `${esc(short(r.date))} (${esc(isTravel(r) ? r.dose : 'dose ' + r.dose)})`).join(', ')}` : '';
+  $('#date').addEventListener('change', setNext);
+  if ($('#dose')) $('#dose').addEventListener('change', setNext);
+  syncForm(true);
+}
+function syncForm(resetProduct) {
+  if (svc === 'b12') {
+    const prev = history(B12), last = prev[prev.length - 1], n = (parseInt(last?.dose, 10) || prev.length) + 1;
+    $('#dose').innerHTML = Array.from({ length: Math.max(n + 2, 6) }, (_, i) => `<option value="${i + 1}" ${i + 1 === n ? 'selected' : ''}>Dose ${i + 1}</option>`).join('');
+    if (resetProduct || !val('product')) $('#product').value = last?.product || S.b12Product;
+    showHad(prev.slice(-4).map(r => `${short(r.date)} (dose ${r.dose})`));
+  } else {
+    const had = [];
+    TRAVEL.forEach((t, i) => {
+      const v = 'Travel: ' + t.name, prev = history(v), last = prev[prev.length - 1], m = doses(v);
+      const lm = String(last?.dose || '').match(/^(\d+) of/), k = last ? (lm && +lm[1] < m ? +lm[1] + 1 : 'Booster') : 1;
+      $(`[data-tvdose="${i}"]`).innerHTML = Array.from({ length: m }, (_, j) => `<option value="${j + 1} of ${m}" ${k === j + 1 ? 'selected' : ''}>Dose ${j + 1} of ${m}</option>`).join('') + `<option value="Booster" ${k === 'Booster' ? 'selected' : ''}>Booster</option>`;
+      if (last) had.push(`${t.name} ${short(last.date)} (${last.dose})`);
+    });
+    showHad(had);
+  }
   setNext();
 }
+function showHad(list) { const h = $('#had'); h.hidden = !list.length; h.innerHTML = list.length ? `<b>Had before:</b> ${list.map(esc).join(', ')}` : ''; }
+function nextFor(v, date, dose) {
+  const c = course(v); if (!c) return ['', ''];
+  const k = parseInt(dose, 10), m = doses(v);
+  if (k && k < m) return [addGap(date, c.gaps[k - 1]), `before dose ${k + 1}`];
+  if (c.booster) return [addGap(date, c.booster), 'booster'];
+  return ['', 'course done'];
+}
 function setNext() {
-  const v = vaccine(), date = val('date') || today(), d = $('#dose').value, c = course(v);
-  let next = '', why = '';
-  if (kind === 'b12') { next = addGap(date, [S.b12Months || 3, 'm']); why = `${S.b12Months || 3} months after this one`; }
-  else if (c) {
-    const k = parseInt(d, 10), m = doses(v);
-    if (k && k < m) { next = addGap(date, c.gaps[k - 1]); why = `Usual gap before dose ${k + 1}`; }
-    else if (c.booster) { next = addGap(date, c.booster); why = `Usual booster gap (${c.booster[0]} years)`; }
-    else why = 'Course finished: no next dose';
-  }
-  $('#nextDue').value = next; $('#nextHint').textContent = why + (next ? '. Change it if needed.' : '');
+  const date = val('date') || today();
+  if (svc === 'b12') { $('#nextDue').value = addGap(date, [S.b12Months || 3, 'm']); $('#nextHint').textContent = `${S.b12Months || 3} months after this one. Change it if needed.`; return; }
+  TRAVEL.forEach((t, i) => { $(`[data-tvnext="${i}"]`).value = nextFor('Travel: ' + t.name, date, $(`[data-tvdose="${i}"]`).value)[0]; });
 }
 function fill(r) {
   ['given', 'gender', 'phone', 'email', 'address'].forEach(k => $('#' + k).value = r[k] || '');
   $('#surname').value = r.surname || ''; $('#dob').value = ukDate(r.dob); $('#nhs').value = r.nhs ? fmtNhs(r.nhs) : ''; $('#postcode').value = r.postcode || '';
-  if (r.vaccine) { kind = isTravel(r) ? 'travel' : 'b12'; if (kind === 'travel') $('#travel').value = r.vaccine; }
   $('#q').value = ''; $('#hits').innerHTML = ''; syncForm(true);
+  if (svc === 'travel' && isTravel(r)) { const i = TRAVEL.findIndex(t => 'Travel: ' + t.name === r.vaccine); if (i >= 0) { $(`[data-tvon="${i}"]`).checked = true; $(`[data-tv="${i}"]`).classList.add('on'); } }
 }
 function clearForm(keep) {
   const k = { batch: val('batch'), givenBy: val('givenBy') };
-  $('#regForm').reset(); $('#date').value = today(); $('#hits').innerHTML = '';
-  if (keep) { $('#batch').value = k.batch; $('#givenBy').value = k.givenBy; }
-  syncForm(true);
+  $('#regForm').reset(); $('#hits').innerHTML = ''; buildJabCard();
+  if (keep) { if ($('#batch')) $('#batch').value = k.batch; $('#givenBy').value = k.givenBy; }
 }
 function findPeople() {
   const q = val('q').toLowerCase(), host = $('#hits');
@@ -445,7 +475,7 @@ function findPeople() {
   const qn = cleanNhs(q), qd = parseDob(q), seen = new Set();
   findPeople.hits = ROWS.slice().sort((a, b) => b.date.localeCompare(a.date)).filter(r => (qn.length >= 6 && cleanNhs(r.nhs).includes(qn)) || (qd && r.dob === qd) || `${r.given} ${r.surname}`.toLowerCase().includes(q) || `${r.surname} ${r.given}`.toLowerCase().includes(q) || (qn.length >= 6 && cleanNhs(r.phone).includes(qn)))
     .filter(r => { const k = personKey(r); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 8);
-  host.innerHTML = findPeople.hits.length ? findPeople.hits.map((r, i) => `<div class="hit"><div><b>${esc(fullName(r))}</b><small>${esc(ukDate(r.dob))} · last ${esc(isTravel(r) ? vName(r.vaccine) : 'B12')} ${esc(short(r.date))}</small></div><button type="button" class="btn p" data-pick="${i}">Use</button></div>`).join('') : '<div class="hit"><div><small>Not seen before. Type their details below.</small></div></div>';
+  host.innerHTML = findPeople.hits.length ? findPeople.hits.map((r, i) => `<div class="hit"><div><b>${esc(fullName(r))}</b><small>${esc(ukDate(r.dob))} · last ${esc(isTravel(r) ? vName(r.vaccine) : 'B12')} ${esc(short(r.date))}</small></div><button type="button" class="btn p" data-pick="${i}">Use</button></div>`).join('') : '<div class="hit"><div><small>Not seen before. Type their details below, or use Find on RAVS.</small></div></div>';
 }
 async function save(ev) {
   ev.preventDefault();
@@ -456,19 +486,31 @@ async function save(ev) {
   if (!val('phone') && !val('email')) errs.push('a mobile or an email');
   if (val('email') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('email'))) errs.push('a correct email');
   if (cleanNhs(val('nhs')) && cleanNhs(val('nhs')).length !== 10) errs.push('a 10 digit NHS number');
-  if (!val('batch')) errs.push('batch');
-  if (!val('givenBy')) errs.push('who gave it');
+  if (svc === 'b12' && !val('batch')) errs.push('batch');
+  if (svc === 'b12' && !val('givenBy')) errs.push('who gave it');
+  const ticked = svc === 'travel' ? TRAVEL.map((t, i) => i).filter(i => $(`[data-tvon="${i}"]`).checked) : [];
+  if (svc === 'travel' && !ticked.length) errs.push('at least one vaccine ticked');
   if (date > today()) errs.push('a date that is not in the future');
   if (errs.length) return toast('Please add ' + errs.join(', ') + '.');
-  const row = { id: uid(), date, time: date === today() ? nowTime() : '12:00', surname: val('surname').toUpperCase(), given: val('given'), dob, gender: val('gender'), nhs: cleanNhs(val('nhs')),
-    address: val('address'), postcode: fmtPc(val('postcode')), phone: val('phone'), email: val('email').toLowerCase(), vaccine: vaccine(), product: val('product'), batch: val('batch').toUpperCase(),
-    dose: $('#dose').value, site: val('site'), paidBy: val('paidBy'), givenBy: val('givenBy'), nextDue: val('nextDue'), note: val('note'),
+  const base = { date, time: date === today() ? nowTime() : '12:00', surname: val('surname').toUpperCase(), given: val('given'), dob, gender: val('gender'), nhs: cleanNhs(val('nhs')),
+    address: val('address'), postcode: fmtPc(val('postcode')), phone: val('phone'), email: val('email').toLowerCase(), givenBy: val('givenBy'), note: val('note'), paidBy: val('paidBy') || 'Private',
     followUp: '', followUpAt: '', followUpBy: '', enteredBy: me, status: 'ok', updatedAt: new Date().toISOString() };
+  const rows = svc === 'b12'
+    ? [Object.assign({}, base, { id: uid(), vaccine: B12, product: val('product'), batch: val('batch').toUpperCase(), dose: $('#dose').value, site: val('site'), nextDue: val('nextDue') })]
+    : ticked.map(i => Object.assign({}, base, { id: uid() + i, vaccine: 'Travel: ' + TRAVEL[i].name, product: '', batch: $(`[data-tvbatch="${i}"]`).value.trim().toUpperCase(), dose: $(`[data-tvdose="${i}"]`).value, site: '', nextDue: $(`[data-tvnext="${i}"]`).value }));
   $('#saveBtn').disabled = true;
-  try { await API.add(row); } catch (e) { $('#saveBtn').disabled = false; return toast("Couldn't save. Check the internet and try again."); }
-  ROWS.push(row); $('#saveBtn').disabled = false;
-  toast(`Saved ✓ ${row.given} ${row.surname}.${row.nextDue ? ' Next due ' + short(row.nextDue) + '.' : ''}`);
-  clearForm(true); renderToday(); renderFu(); refresh(true);
+  try { for (const r of rows) { await API.add(r); ROWS.push(r); } } catch (e) { $('#saveBtn').disabled = false; return toast("Couldn't save. Check the internet and try again."); }
+  const nexts = rows.map(r => r.nextDue).filter(Boolean).sort();
+  toast(`Saved ✓ ${base.given} ${base.surname}: ${rows.length === 1 ? (svc === 'b12' ? 'B12' : vName(rows[0].vaccine)) : rows.length + ' vaccines'}.${nexts.length ? ' Next due ' + short(nexts[0]) + '.' : ''}`);
+  clearForm(svc === 'b12'); renderToday(); renderFu(); refresh(true);
+}
+function setSvc(next) {
+  svc = next; store.set('psmB12.svc', svc); document.body.dataset.svc = svc; view = 'overdue';
+  $$('.tabs [data-svc]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.svc === svc)));
+  $('#regTabName').textContent = svc === 'travel' ? 'Add vaccines' : 'Register';
+  $('#regTitle').textContent = svc === 'travel' ? 'Add travel vaccines they had' : 'Register a B12 injection';
+  $('#regSub').textContent = svc === 'travel' ? 'So we can remind them about their next dose or booster. A mobile or an email is needed.' : 'On the day it is given. A mobile or an email is needed for the reminder.';
+  buildJabCard(); renderToday(); renderFu();
 }
 
 /* ===== follow-up actions ===== */
@@ -572,19 +614,19 @@ window.addEventListener('message', ev => {
 const hello = setInterval(() => { if (EXT.ready) return clearInterval(hello); window.postMessage({ psm: 'app-hello' }, '*'); }, 1500);
 
 /* ===== events ===== */
-function go(s) { $$('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.go === s))); $$('.sect').forEach(x => x.classList.toggle('on', x.id === 's-' + s)); store.set('psmB12.tab', s); }
+function go(s) { $$('.subtabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.go === s))); $$('.sect').forEach(x => x.classList.toggle('on', x.id === 's-' + s)); store.set('psmB12.tab', s); }
 document.addEventListener('click', async ev => {
   const b = ev.target.closest('button, [data-scrim]'); if (!b) return;
   const d = b.dataset;
   if (b.matches('[data-scrim]')) { if (ev.target === b) closeModal(); return; }
   if (d.go) return go(d.go);
+  if (d.svc) return setSvc(d.svc);
   if (b.id === 'ravsBtn') return findOnRavs();
-  if (d.kind) { kind = d.kind; return syncForm(true); }
   if ('clear' in d) { stopLook(); ravsMsg('Fills in name, date of birth, NHS number and address. Needs NHS number, or first name, last name and date of birth.'); return clearForm(false); }
   if (d.pick) return fill(findPeople.hits[+d.pick]);
   if (d.view) { view = d.view; return renderFu(); }
   if ('fu' in d && d.id) return followUp(d.id, d.fu);
-  if (d.give) { const r = ROWS.find(x => x.id === d.give); go('reg'); clearForm(true); fill(r); return window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  if (d.give) { const r = ROWS.find(x => x.id === d.give); if (isTravel(r) !== (svc === 'travel')) setSvc(isTravel(r) ? 'travel' : 'b12'); go('reg'); clearForm(true); fill(r); return window.scrollTo({ top: 0, behavior: 'smooth' }); }
   if (d.edit) return editModal(d.edit);
   if (d.editsave) {
     const e = id => $('#' + id).value.trim();
@@ -607,17 +649,18 @@ $('#meSel').addEventListener('change', ev => { me = ev.target.value; store.set('
 $('#regForm').addEventListener('submit', save);
 $('#q').addEventListener('input', findPeople);
 ['given', 'surname', 'dob', 'nhs'].forEach(id => $('#' + id).addEventListener('change', () => syncForm()));
-$('#travel').addEventListener('change', () => syncForm(true));
-$('#dose').addEventListener('change', setNext);
-$('#date').addEventListener('change', setNext);
+document.addEventListener('change', ev => {
+  const t = ev.target;
+  if (t.dataset.tvon) { $(`[data-tv="${t.dataset.tvon}"]`).classList.toggle('on', t.checked); }
+  if (t.dataset.tvdose) { const i = +t.dataset.tvdose; $(`[data-tvnext="${i}"]`).value = nextFor('Travel: ' + TRAVEL[i].name, val('date') || today(), t.value)[0]; }
+});
 $('#fuSearch').addEventListener('input', ev => { fuQuery = ev.target.value.trim(); renderFu(); });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeModal(); });
 
 /* ===== start ===== */
-$('#travel').innerHTML = TRAVEL.map(t => `<option value="${esc('Travel: ' + t.name)}">${esc(t.name)}</option>`).join('');
-$('#date').value = today();
 $('#demoBanner').hidden = !!hasGas;
 renderHelper();
+setSvc(svc);
 go(store.get('psmB12.tab', 'reg'));
 renderAll();
 refresh(true);
